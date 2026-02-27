@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect } from "react"
 import { Navigation } from "@/components/Navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -9,11 +10,10 @@ import { Spade, Heart, Diamond, Club, MessageSquare, Send, Loader2, User, Chevro
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { playAgainstAIPokerBots, type PokerBotInput } from "@/ai/flows/play-against-ai-poker-bots"
+import { playAgainstAIPokerBots } from "@/ai/flows/play-against-ai-poker-bots"
 import { useFirestore, useDoc, useMemoFirebase, useUser } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { useParams, useRouter } from "next/navigation"
-import Link from "next/link"
 
 export default function PokerTable() {
   const params = useParams()
@@ -35,7 +35,7 @@ export default function PokerTable() {
   useEffect(() => {
     if (room) {
       setMessages([
-        { user: "Sistema", text: `Jogo iniciado na mesa: ${room.roomName}.` }
+        { user: "Sistema", text: `Mesa: ${room.roomName}. Blinds: R$ ${room.smallBlind}/${room.bigBlind}` }
       ])
     }
   }, [room])
@@ -43,17 +43,16 @@ export default function PokerTable() {
   const handleAction = async (action: string) => {
     if (!room) return
 
-    let actionText = action
     const actionMap: Record<string, string> = {
       fold: "Desistiu",
       check: "Mesa",
       call: "Pagou",
       raise: "Aumentou"
     }
-    actionText = actionMap[action] || action
-
+    const actionText = actionMap[action] || action
     const playerName = user?.displayName || user?.email?.split('@')[0] || "Você"
-    setMessages(prev => [...prev, { user: playerName, text: `Escolheu: ${actionText}` }])
+    
+    setMessages(prev => [...prev, { user: playerName, text: actionText }])
 
     if (room.hasBots) {
       setCurrentTurn("bot")
@@ -70,10 +69,10 @@ export default function PokerTable() {
           })
           
           const botActionPTMap: Record<string, string> = {
-            fold: "DESISTIR",
+            fold: "DESISTIU",
             check: "MESA",
-            call: "PAGAR",
-            raise: "AUMENTAR"
+            call: "PAGOU",
+            raise: "AUMENTOU"
           }
 
           setMessages(prev => [...prev, { user: "Bot_Estrategista", text: `${botActionPTMap[response.action]} - ${response.reasoning}` }])
@@ -107,132 +106,131 @@ export default function PokerTable() {
   if (!room) return null
 
   return (
-    <div className="min-h-screen bg-background flex flex-col text-foreground overflow-x-hidden">
+    <div className="min-h-screen bg-background flex flex-col text-foreground overflow-hidden">
       <Navigation />
       
-      <main className="flex-1 container mx-auto p-4 flex flex-col max-w-7xl">
-        {/* Header da Sala */}
-        <div className="flex items-center justify-between mb-6">
-          <Button variant="ghost" size="sm" onClick={() => router.back()} className="gap-2">
-            <ChevronLeft className="h-4 w-4" /> Sair da Mesa
+      <main className="flex-1 flex flex-col p-2 md:p-4 gap-2 md:gap-4 max-h-[calc(100vh-64px)] overflow-hidden">
+        {/* Header da Sala - Mais compacto no mobile */}
+        <div className="flex items-center justify-between px-2 py-1">
+          <Button variant="ghost" size="sm" onClick={() => router.back()} className="h-8 px-2 gap-1 text-xs">
+            <ChevronLeft className="h-4 w-4" /> Sair
           </Button>
-          <div className="text-center">
-            <h2 className="text-xl font-bold font-headline">{room.roomName}</h2>
-            <p className="text-xs text-muted-foreground uppercase tracking-widest">Blinds: R$ {room.smallBlind} / R$ {room.bigBlind}</p>
+          <div className="text-center flex-1">
+            <h2 className="text-sm md:text-lg font-bold font-headline truncate max-w-[150px] md:max-w-none mx-auto">{room.roomName}</h2>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest hidden md:block">Blinds: R$ {room.smallBlind} / R$ {room.bigBlind}</p>
           </div>
-          <Badge variant="outline" className="border-primary/30 text-primary">ID: #{roomId.substring(0,6)}</Badge>
+          <Badge variant="outline" className="text-[10px] border-primary/30 text-primary h-6">#{roomId.substring(0,4)}</Badge>
         </div>
 
-        {/* Área da Mesa Responsiva */}
-        <div className="relative flex-1 min-h-[400px] lg:min-h-[550px] flex items-center justify-center">
-          <div className="w-full aspect-[16/9] max-w-4xl poker-table rounded-[120px] lg:rounded-[200px] flex items-center justify-center transition-all duration-500">
+        {/* Área da Mesa - Centralizada e Escalável */}
+        <div className="relative flex-1 flex flex-col items-center justify-center p-4">
+          <div className="w-full max-w-4xl aspect-[16/9] poker-table rounded-[60px] md:rounded-[120px] lg:rounded-[200px] flex items-center justify-center relative shadow-2xl transition-all">
             
             {/* Pote Central */}
-            <div className="flex flex-col items-center gap-4 z-10">
-              <div className="bg-black/80 backdrop-blur-md px-6 py-2 rounded-full border border-yellow-500/50 shadow-lg">
-                <p className="text-[10px] text-yellow-500/70 font-bold text-center uppercase">Pote Atual</p>
-                <p className="text-xl lg:text-3xl font-bold text-yellow-500 tabular-nums">R$ {pot.toLocaleString()}</p>
+            <div className="flex flex-col items-center gap-2 md:gap-4 z-10">
+              <div className="bg-black/80 backdrop-blur-md px-4 py-1 md:px-6 md:py-2 rounded-full border border-yellow-500/50 shadow-lg scale-75 md:scale-100">
+                <p className="text-[8px] md:text-[10px] text-yellow-500/70 font-bold text-center uppercase">Pote</p>
+                <p className="text-lg md:text-3xl font-bold text-yellow-500 tabular-nums">R$ {pot.toLocaleString()}</p>
               </div>
-              <div className="flex gap-1.5 lg:gap-3 scale-90 lg:scale-100">
+              <div className="flex gap-1 md:gap-2 scale-75 md:scale-100">
                 {communityCards.map((card, idx) => (
                   <PokerCard key={idx} card={card} />
                 ))}
               </div>
             </div>
 
-            {/* Assentos (Responsividade Absoluta) */}
-            {/* Você (Baixo) */}
-            <div className="absolute -bottom-6 flex flex-col items-center gap-2">
-              <div className="flex gap-2 scale-110 lg:scale-125">
+            {/* Assento Você (Embaixo) */}
+            <div className="absolute bottom-[-20px] md:bottom-[-40px] flex flex-col items-center gap-1 md:gap-2">
+              <div className="flex gap-1 md:gap-2 scale-75 md:scale-110">
                 {playerHand.map((card, idx) => (
                   <PokerCard key={idx} card={card} large />
                 ))}
               </div>
-              <div className="bg-primary px-4 py-1.5 rounded-full border border-white/20 shadow-xl flex items-center gap-2">
+              <div className="bg-primary px-3 py-1 rounded-full border border-white/20 shadow-xl flex items-center gap-1.5 min-w-[80px] justify-center">
                 <User className="h-3 w-3" />
-                <span className="text-xs font-bold truncate max-w-[100px]">VOCÊ</span>
+                <span className="text-[10px] md:text-xs font-bold truncate">VOCÊ</span>
               </div>
             </div>
 
-            {/* Bots (Cima e Lados) */}
+            {/* Assento Bot (Em cima) */}
             {room.hasBots && (
-              <>
-                <div className="absolute -top-4 flex flex-col items-center">
-                  <div className="bg-secondary/90 px-3 py-1 rounded-full border border-accent/30 flex items-center gap-2 mb-2">
-                    <Badge variant="outline" className="h-4 px-1 text-[8px] bg-accent/20">BOT</Badge>
-                    <span className="text-[10px] font-bold">Bot_Estrategista</span>
-                  </div>
-                  <div className="flex gap-1 opacity-60">
-                    <div className="w-6 h-9 bg-primary/20 rounded border border-white/10" />
-                    <div className="w-6 h-9 bg-primary/20 rounded border border-white/10" />
-                  </div>
+              <div className="absolute top-[-10px] md:top-[-20px] flex flex-col items-center">
+                <div className="bg-secondary/90 px-2 py-0.5 md:px-3 md:py-1 rounded-full border border-accent/30 flex items-center gap-1.5 mb-1 scale-90 md:scale-100">
+                  <Badge variant="outline" className="h-3 px-1 text-[8px] bg-accent/20 border-accent/40">IA</Badge>
+                  <span className="text-[10px] font-bold">Bot_Estrategista</span>
                 </div>
-              </>
+                <div className="flex gap-0.5 opacity-40 scale-75 md:scale-100">
+                  <div className="w-4 h-6 md:w-6 md:h-9 bg-primary/20 rounded border border-white/10" />
+                  <div className="w-4 h-6 md:w-6 md:h-9 bg-primary/20 rounded border border-white/10" />
+                </div>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Controles e Chat (Fundo) */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        {/* Painel Inferior: Controles e Chat */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-end px-2 pb-2">
           
           {/* Ações de Jogo */}
-          <div className="lg:col-span-8 space-y-4">
-             <Card className="glass-card">
-               <CardContent className="p-4 flex flex-wrap items-center justify-center lg:justify-between gap-4">
-                 <div className="flex gap-2">
+          <div className="md:col-span-7 lg:col-span-8">
+             <Card className="glass-card border-none shadow-none md:shadow-lg">
+               <CardContent className="p-2 md:p-3 flex flex-col gap-2">
+                 {/* Botões de Ação Rápida */}
+                 <div className="grid grid-cols-3 gap-1 md:gap-2">
                    <Button 
                     variant="destructive" 
-                    className="rounded-xl h-12 px-6 lg:px-10 shadow-lg font-bold"
+                    className="h-10 md:h-12 text-xs md:text-sm font-bold rounded-xl"
                     onClick={() => handleAction("fold")}
                     disabled={currentTurn !== "player"}
                    >
-                     Desistir
+                     FOLD
                    </Button>
                    <Button 
                     variant="outline" 
-                    className="rounded-xl h-12 px-6 lg:px-10 border-primary text-primary font-bold"
+                    className="h-10 md:h-12 text-xs md:text-sm font-bold rounded-xl border-primary text-primary"
                     onClick={() => handleAction("check")}
                     disabled={currentTurn !== "player"}
                    >
-                     Mesa
+                     MESA
                    </Button>
                    <Button 
-                    className="rounded-xl h-12 px-6 lg:px-10 bg-primary hover:bg-primary/90 shadow-lg font-bold"
+                    className="h-10 md:h-12 text-xs md:text-sm font-bold rounded-xl bg-primary hover:bg-primary/90"
                     onClick={() => handleAction("call")}
                     disabled={currentTurn !== "player"}
                    >
-                     Pagar R$ {room.bigBlind}
+                     CALL {room.bigBlind}
                    </Button>
                  </div>
                  
-                 <div className="flex items-center gap-2 bg-background/40 p-1.5 rounded-xl border border-white/5 w-full lg:w-auto">
-                   <span className="text-[10px] font-bold text-muted-foreground ml-2 uppercase">Raise</span>
+                 {/* Controle de Aumento (Raise) */}
+                 <div className="flex items-center gap-2 bg-background/60 p-1 rounded-xl border border-white/5">
+                   <span className="text-[10px] font-bold text-muted-foreground ml-2 hidden sm:inline uppercase">RAISE</span>
                    <Input 
                     type="number" 
                     defaultValue={room.bigBlind * 4} 
-                    className="w-20 lg:w-24 h-9 bg-transparent border-none text-right font-bold focus-visible:ring-0" 
+                    className="flex-1 h-8 md:h-9 bg-transparent border-none text-right font-bold focus-visible:ring-0 text-xs md:text-sm" 
                    />
-                   <Button size="sm" className="h-9 px-4 rounded-lg bg-accent hover:bg-accent/90" onClick={() => handleAction("raise")} disabled={currentTurn !== "player"}>Confirmar</Button>
+                   <Button size="sm" className="h-8 md:h-9 px-3 md:px-6 rounded-lg bg-accent hover:bg-accent/90 text-[10px] md:text-xs font-bold" onClick={() => handleAction("raise")} disabled={currentTurn !== "player"}>RAISE</Button>
                  </div>
                </CardContent>
              </Card>
           </div>
 
-          {/* Chat Compacto */}
-          <div className="lg:col-span-4">
-            <Card className="glass-card h-[200px] flex flex-col shadow-2xl">
-              <div className="px-3 py-2 border-b border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase">
-                  <MessageSquare className="h-3 w-3 text-primary" /> Chat da Mesa
+          {/* Chat Compacto e Histórico */}
+          <div className="md:col-span-5 lg:col-span-4">
+            <Card className="glass-card flex flex-col h-[100px] md:h-[160px] shadow-2xl overflow-hidden border-none md:border">
+              <div className="px-3 py-1 border-b border-white/5 flex items-center justify-between bg-black/20">
+                <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  <MessageSquare className="h-3 w-3 text-primary" /> Log da Mesa
                 </div>
                 {currentTurn === 'bot' && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
               </div>
-              <ScrollArea className="flex-1 p-3">
-                <div className="space-y-2">
+              <ScrollArea className="flex-1 p-2 md:p-3">
+                <div className="space-y-1">
                   {messages.map((m, i) => (
-                    <div key={i} className="text-[11px] animate-in fade-in slide-in-from-bottom-1">
+                    <div key={i} className="text-[9px] md:text-[11px] animate-in fade-in slide-in-from-bottom-1">
                       <span className={cn(
-                        "font-bold mr-1.5",
+                        "font-bold mr-1",
                         m.user === "Sistema" ? "text-muted-foreground" : 
                         m.user.includes("Bot") ? "text-accent" : "text-primary"
                       )}>{m.user}:</span>
@@ -241,15 +239,15 @@ export default function PokerTable() {
                   ))}
                 </div>
               </ScrollArea>
-              <div className="p-2 border-t border-white/5 flex gap-2">
+              <div className="p-1.5 border-t border-white/5 flex gap-2 bg-black/10">
                 <Input 
-                  placeholder="Chat..." 
-                  className="h-8 text-xs bg-background/20 border-white/5 rounded-full" 
+                  placeholder="Mensagem..." 
+                  className="h-7 text-[10px] bg-background/40 border-white/5 rounded-full" 
                   value={inputMsg}
                   onChange={(e) => setInputMsg(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
                 />
-                <Button size="icon" className="h-8 w-8 rounded-full bg-primary" onClick={sendMessage}>
+                <Button size="icon" className="h-7 w-7 rounded-full bg-primary" onClick={sendMessage}>
                   <Send className="h-3 w-3" />
                 </Button>
               </div>
@@ -270,17 +268,19 @@ function PokerCard({ card, large = false }: { card: string, large?: boolean }) {
 
   return (
     <div className={cn(
-      "bg-white rounded-lg flex flex-col items-center justify-between p-1.5 shadow-2xl transition-all duration-300",
-      large ? "w-14 h-20 lg:w-20 lg:h-28" : "w-10 h-14 lg:w-12 lg:h-18",
+      "bg-white rounded-md md:rounded-lg flex flex-col items-center justify-between p-1 md:p-1.5 shadow-xl transition-all duration-300",
+      large 
+        ? "w-10 h-14 md:w-16 md:h-24 lg:w-20 lg:h-28" 
+        : "w-8 h-11 md:w-10 md:h-14 lg:w-12 lg:h-18",
       isRed ? "text-red-600" : "text-black",
-      "hover:-translate-y-2 hover:rotate-1"
+      "hover:-translate-y-1 md:hover:-translate-y-2 hover:shadow-primary/20"
     )}>
       <div className="w-full flex justify-start">
-        <span className={cn("font-black leading-none", large ? "text-lg lg:text-2xl" : "text-sm lg:text-base")}>{value}</span>
+        <span className={cn("font-black leading-none", large ? "text-xs md:text-xl lg:text-2xl" : "text-[10px] md:text-sm lg:text-base")}>{value}</span>
       </div>
-      <SuitIcon className={cn(large ? "h-6 w-6 lg:h-10 lg:w-10" : "h-4 w-4 lg:h-5 lg:w-5")} fill="currentColor" />
+      <SuitIcon className={cn(large ? "h-4 w-4 md:h-8 md:w-8 lg:h-10 lg:w-10" : "h-3 w-3 md:h-4 md:w-4 lg:h-5 lg:w-5")} fill="currentColor" />
       <div className="w-full flex justify-end rotate-180">
-        <span className={cn("font-black leading-none", large ? "text-lg lg:text-2xl" : "text-sm lg:text-base")}>{value}</span>
+        <span className={cn("font-black leading-none", large ? "text-xs md:text-xl lg:text-2xl" : "text-[10px] md:text-sm lg:text-base")}>{value}</span>
       </div>
     </div>
   )
