@@ -17,10 +17,10 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { 
   Users, LayoutDashboard, Settings, Trophy, Ban, Pencil, Plus, 
-  Database, Loader2, Trash2, Spade, Gamepad2, Save 
+  Database, Loader2, Trash2, Spade, Gamepad2, Save, Bomb 
 } from "lucide-react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, writeBatch, deleteDoc, setDoc } from "firebase/firestore"
+import { collection, doc, writeBatch, deleteDoc, setDoc, getDocs, query } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
@@ -123,8 +123,45 @@ export default function AdminPanel() {
   }
 
   /**
+   * Remove TODOS os dados de todas as coleções do sistema.
+   */
+  const wipeAllData = async () => {
+    if (!db || !confirm("CUIDADO: Isso apagará TODOS os dados do cassino (usuários, mensagens, apostas, etc). Esta ação é irreversível. Deseja continuar?")) return
+    
+    setIsSeeding(true)
+    try {
+      const collectionsToWipe = [
+        "users", 
+        "globalChat", 
+        "directMessages", 
+        "customBetEvents", 
+        "pokerRooms", 
+        "slotGameConfigurations",
+        "roles_admin"
+      ]
+
+      for (const colName of collectionsToWipe) {
+        const q = query(collection(db, colName))
+        const snapshot = await getDocs(q)
+        const batch = writeBatch(db)
+        
+        snapshot.docs.forEach((doc) => {
+          batch.delete(doc.ref)
+        })
+        
+        await batch.commit()
+      }
+
+      toast({ title: "Nuke Concluído", description: "Todos os dados foram removidos do banco." })
+    } catch (e) {
+      toast({ title: "Erro no Nuke", description: "Falha ao limpar alguns dados.", variant: "destructive" })
+    } finally {
+      setIsSeeding(false)
+    }
+  }
+
+  /**
    * Função de seed limpa para o lançamento.
-   * Cria apenas as configurações básicas necessárias para o funcionamento dos jogos.
    */
   const seedDatabase = async () => {
     if (!db) return
@@ -132,7 +169,6 @@ export default function AdminPanel() {
     try {
       const batch = writeBatch(db)
 
-      // Configuração básica de Slot para que o jogo não quebre
       const slots = [
         { 
           id: "classic-neon", 
@@ -149,9 +185,6 @@ export default function AdminPanel() {
         }
       ]
       slots.forEach(slot => batch.set(doc(db, "slotGameConfigurations", slot.id), slot))
-
-      // Nenhuma sala de poker ou evento de aposta é criado por padrão no lançamento.
-      // O administrador deve criá-los manualmente através do CRUD.
 
       await batch.commit()
       toast({ title: "Sucesso!", description: "Configurações base de sistema aplicadas com sucesso." })
@@ -178,22 +211,40 @@ export default function AdminPanel() {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
           <div className="flex items-center gap-3">
             <Settings className="h-7 w-7 md:h-8 md:w-8 text-primary" />
-            <h1 className="text-2xl md:text-3xl font-bold font-headline">Admin Center</h1>
+            <h1 className="text-2xl md:text-3xl font-bold font-headline uppercase italic">Admin Center</h1>
           </div>
-          <Button variant="outline" size="sm" onClick={seedDatabase} disabled={isSeeding} className="gap-2 border-primary/30 text-primary w-full md:w-auto">
-            {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
-            Resetar Configs Base
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={seedDatabase} 
+              disabled={isSeeding} 
+              className="gap-2 border-primary/30 text-primary"
+            >
+              {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+              Configs Base
+            </Button>
+            <Button 
+              variant="destructive" 
+              size="sm" 
+              onClick={wipeAllData} 
+              disabled={isSeeding} 
+              className="gap-2 bg-red-600 hover:bg-red-700"
+            >
+              {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bomb className="h-4 w-4" />}
+              LIMPAR TUDO (NUKE)
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
           <ScrollArea className="w-full">
             <TabsList className="bg-secondary/50 border border-border p-1 mb-2">
-              <TabsTrigger value="overview" className="gap-2 text-xs"><LayoutDashboard className="h-3.5 w-3.5" /> Painel</TabsTrigger>
-              <TabsTrigger value="users" className="gap-2 text-xs"><Users className="h-3.5 w-3.5" /> Usuários</TabsTrigger>
-              <TabsTrigger value="events" className="gap-2 text-xs"><Trophy className="h-3.5 w-3.5" /> Eventos</TabsTrigger>
-              <TabsTrigger value="rooms" className="gap-2 text-xs"><Spade className="h-3.5 w-3.5" /> Poker</TabsTrigger>
-              <TabsTrigger value="slots" className="gap-2 text-xs"><Gamepad2 className="h-3.5 w-3.5" /> Slots</TabsTrigger>
+              <TabsTrigger value="overview" className="gap-2 text-xs uppercase font-bold"><LayoutDashboard className="h-3.5 w-3.5" /> Painel</TabsTrigger>
+              <TabsTrigger value="users" className="gap-2 text-xs uppercase font-bold"><Users className="h-3.5 w-3.5" /> Usuários</TabsTrigger>
+              <TabsTrigger value="events" className="gap-2 text-xs uppercase font-bold"><Trophy className="h-3.5 w-3.5" /> Eventos</TabsTrigger>
+              <TabsTrigger value="rooms" className="gap-2 text-xs uppercase font-bold"><Spade className="h-3.5 w-3.5" /> Poker</TabsTrigger>
+              <TabsTrigger value="slots" className="gap-2 text-xs uppercase font-bold"><Gamepad2 className="h-3.5 w-3.5" /> Slots</TabsTrigger>
             </TabsList>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
@@ -202,14 +253,14 @@ export default function AdminPanel() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="p-4 md:p-6 pb-2">
-                  <CardDescription className="text-[10px] md:text-xs">Usuários Totais</CardDescription>
-                  <CardTitle className="text-xl md:text-2xl">{usersData?.length || 0}</CardTitle>
+                  <CardDescription className="text-[10px] md:text-xs uppercase font-bold">Usuários Totais</CardDescription>
+                  <CardTitle className="text-xl md:text-2xl tabular-nums">{usersData?.length || 0}</CardTitle>
                 </CardHeader>
               </Card>
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="p-4 md:p-6 pb-2">
-                  <CardDescription className="text-[10px] md:text-xs">Eventos Ativos</CardDescription>
-                  <CardTitle className="text-xl md:text-2xl">{eventsData?.filter(e => e.status === 'active').length || 0}</CardTitle>
+                  <CardDescription className="text-[10px] md:text-xs uppercase font-bold">Eventos Ativos</CardDescription>
+                  <CardTitle className="text-xl md:text-2xl tabular-nums">{eventsData?.filter(e => e.status === 'active').length || 0}</CardTitle>
                 </CardHeader>
               </Card>
             </div>
@@ -218,7 +269,7 @@ export default function AdminPanel() {
           <TabsContent value="users">
             <Card className="bg-secondary/30 border-border overflow-hidden">
               <CardHeader className="px-4 py-6 md:p-6 border-b border-white/5">
-                <CardTitle className="text-lg">Gestão de Usuários</CardTitle>
+                <CardTitle className="text-lg uppercase tracking-tighter">Gestão de Usuários</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
@@ -235,12 +286,12 @@ export default function AdminPanel() {
                       <TableBody>
                         {loadingUsers ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           usersData?.map((u) => (
-                          <TableRow key={u.id} className="border-border">
+                          <TableRow key={u.id} className="border-border hover:bg-white/5">
                             <TableCell>
                               <div className="font-bold text-sm truncate max-w-[150px]">{u.username}</div>
                               <div className="text-[10px] text-muted-foreground truncate max-w-[150px]">{u.email}</div>
                             </TableCell>
-                            <TableCell className="font-mono text-xs">R$ {u.mainBalance?.toLocaleString('pt-BR')}</TableCell>
+                            <TableCell className="font-mono text-xs font-bold text-primary">R$ {u.mainBalance?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
                             <TableCell><Badge variant={u.isBanned ? 'destructive' : 'outline'} className="text-[8px]">{u.isBanned ? 'BAN' : 'OK'}</Badge></TableCell>
                             <TableCell className="text-right flex justify-end gap-1">
                               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleOpenEdit("user", u)}><Pencil className="h-4 w-4 text-primary" /></Button>
@@ -260,8 +311,8 @@ export default function AdminPanel() {
           <TabsContent value="events">
              <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6 border-b border-white/5">
-                <CardTitle className="text-lg">Eventos de Apostas</CardTitle>
-                <Button size="sm" onClick={() => handleOpenEdit("event")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Novo Mercado</Button>
+                <CardTitle className="text-lg uppercase tracking-tighter">Eventos de Apostas</CardTitle>
+                <Button size="sm" onClick={() => handleOpenEdit("event")} className="h-8 gap-1 rounded-xl"><Plus className="h-3.5 w-3.5" /> Novo Mercado</Button>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
@@ -271,7 +322,7 @@ export default function AdminPanel() {
                       <TableBody>
                         {loadingEvents ? <TableRow><TableCell colSpan={3} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           eventsData?.map((e) => (
-                          <TableRow key={e.id} className="border-border">
+                          <TableRow key={e.id} className="border-border hover:bg-white/5">
                             <TableCell className="font-bold text-sm">{e.eventName}</TableCell>
                             <TableCell><Badge variant="secondary" className="text-[8px] uppercase">{e.status}</Badge></TableCell>
                             <TableCell className="text-right flex justify-end gap-1">
@@ -292,8 +343,8 @@ export default function AdminPanel() {
           <TabsContent value="rooms">
             <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6 border-b border-white/5">
-                <CardTitle className="text-lg">Salas de Poker</CardTitle>
-                <Button size="sm" onClick={() => handleOpenEdit("room")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Nova Sala</Button>
+                <CardTitle className="text-lg uppercase tracking-tighter">Salas de Poker</CardTitle>
+                <Button size="sm" onClick={() => handleOpenEdit("room")} className="h-8 gap-1 rounded-xl"><Plus className="h-3.5 w-3.5" /> Nova Sala</Button>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
@@ -303,9 +354,9 @@ export default function AdminPanel() {
                       <TableBody>
                         {loadingRooms ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           roomsData?.map((r) => (
-                          <TableRow key={r.id} className="border-border">
+                          <TableRow key={r.id} className="border-border hover:bg-white/5">
                             <TableCell className="font-bold text-sm">{r.roomName}</TableCell>
-                            <TableCell className="text-[10px]">R$ {r.smallBlind}/{r.bigBlind}</TableCell>
+                            <TableCell className="text-[10px] font-mono">R$ {r.smallBlind}/{r.bigBlind}</TableCell>
                             <TableCell><Badge variant={r.hasBots ? "default" : "outline"} className="text-[8px]">{r.hasBots ? 'SIM' : 'NÃO'}</Badge></TableCell>
                             <TableCell className="text-right flex justify-end gap-1">
                               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleOpenEdit("room", r)}><Pencil className="h-4 w-4 text-primary" /></Button>
@@ -325,8 +376,8 @@ export default function AdminPanel() {
           <TabsContent value="slots">
             <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6 border-b border-white/5">
-                <CardTitle className="text-lg">Configurações de Slots</CardTitle>
-                <Button size="sm" onClick={() => handleOpenEdit("slot")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Novo Slot</Button>
+                <CardTitle className="text-lg uppercase tracking-tighter">Configurações de Slots</CardTitle>
+                <Button size="sm" onClick={() => handleOpenEdit("slot")} className="h-8 gap-1 rounded-xl"><Plus className="h-3.5 w-3.5" /> Novo Slot</Button>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
@@ -336,10 +387,10 @@ export default function AdminPanel() {
                       <TableBody>
                         {loadingSlots ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           slotsData?.map((s) => (
-                          <TableRow key={s.id} className="border-border">
+                          <TableRow key={s.id} className="border-border hover:bg-white/5">
                             <TableCell className="font-bold text-sm">{s.gameName}</TableCell>
-                            <TableCell className="text-[10px]">{s.rtpPercentage}%</TableCell>
-                            <TableCell className="text-[10px]">R$ {s.minBet} - R$ {s.maxBet}</TableCell>
+                            <TableCell className="text-[10px] font-mono">{s.rtpPercentage}%</TableCell>
+                            <TableCell className="text-[10px] font-mono text-muted-foreground">R$ {s.minBet} - R$ {s.maxBet}</TableCell>
                             <TableCell className="text-right flex justify-end gap-1">
                               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleOpenEdit("slot", s)}><Pencil className="h-4 w-4 text-primary" /></Button>
                               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDelete("slot", s.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
@@ -360,26 +411,26 @@ export default function AdminPanel() {
         <Dialog open={isEditing} onOpenChange={setIsEditing}>
           <DialogContent className="max-w-2xl bg-secondary border-border p-6 rounded-3xl">
             <DialogHeader>
-              <DialogTitle className="text-xl md:text-2xl font-headline tracking-tighter">
+              <DialogTitle className="text-xl md:text-2xl font-headline tracking-tighter italic uppercase">
                 {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType?.toUpperCase()}
               </DialogTitle>
-              <DialogDescription className="text-xs">As alterações serão aplicadas instantaneamente ao banco de dados.</DialogDescription>
+              <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">As alterações serão aplicadas instantaneamente ao banco de dados.</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-2">
               {editType === "user" && (
                 <>
                   <div className="grid gap-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Saldo Principal (R$)</Label>
-                    <Input type="number" value={currentData?.mainBalance || 0} onChange={(e) => setCurrentData({...currentData, mainBalance: Number(e.target.value)})} className="bg-background/50 h-10" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Saldo Principal (R$)</Label>
+                    <Input type="number" value={currentData?.mainBalance || 0} onChange={(e) => setCurrentData({...currentData, mainBalance: Number(e.target.value)})} className="bg-background/50 h-10 rounded-xl" />
                   </div>
                   <div className="flex items-center justify-between p-4 bg-background/30 rounded-2xl border border-white/5 mt-2">
                     <div className="grid gap-1">
-                      <Label className="text-sm font-bold">Status da Conta</Label>
-                      <span className="text-[10px] text-muted-foreground">Bloqueia o acesso ao cassino.</span>
+                      <Label className="text-sm font-bold uppercase tracking-tighter italic">Status da Conta</Label>
+                      <span className="text-[10px] text-muted-foreground">Bloqueia o acesso total do usuário ao cassino.</span>
                     </div>
-                    <Button variant={currentData?.isBanned ? "destructive" : "outline"} className="h-9 px-4 text-[10px] font-bold" onClick={() => setCurrentData({...currentData, isBanned: !currentData.isBanned})}>
-                      {currentData?.isBanned ? 'DESBANIR' : 'BANIR USUÁRIO'}
+                    <Button variant={currentData?.isBanned ? "destructive" : "outline"} className="h-9 px-4 text-[10px] font-black uppercase tracking-widest rounded-xl" onClick={() => setCurrentData({...currentData, isBanned: !currentData.isBanned})}>
+                      {currentData?.isBanned ? 'DESBANIR' : 'BANIR AGORA'}
                     </Button>
                   </div>
                 </>
@@ -388,13 +439,13 @@ export default function AdminPanel() {
               {editType === "event" && (
                 <>
                   <div className="grid gap-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Nome do Evento</Label>
-                    <Input value={currentData?.eventName || ""} onChange={(e) => setCurrentData({...currentData, eventName: e.target.value})} className="bg-background/50 h-10" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Nome do Evento</Label>
+                    <Input value={currentData?.eventName || ""} onChange={(e) => setCurrentData({...currentData, eventName: e.target.value})} className="bg-background/50 h-10 rounded-xl" />
                   </div>
                   <div className="grid gap-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Status</Label>
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Status do Mercado</Label>
                     <Select value={currentData?.status} onValueChange={(v) => setCurrentData({...currentData, status: v})}>
-                      <SelectTrigger className="bg-background/50 h-10"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-background/50 h-10 rounded-xl"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="active">Ativo</SelectItem>
                         <SelectItem value="inactive">Inativo</SelectItem>
@@ -408,21 +459,24 @@ export default function AdminPanel() {
               {editType === "room" && (
                 <div className="space-y-4">
                   <div className="grid gap-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Nome da Sala</Label>
-                    <Input value={currentData?.roomName || ""} onChange={(e) => setCurrentData({...currentData, roomName: e.target.value})} className="bg-background/50 h-10" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Nome da Sala</Label>
+                    <Input value={currentData?.roomName || ""} onChange={(e) => setCurrentData({...currentData, roomName: e.target.value})} className="bg-background/50 h-10 rounded-xl" />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Small Blind</Label>
-                      <Input type="number" value={currentData?.smallBlind || 0} onChange={(e) => setCurrentData({...currentData, smallBlind: Number(e.target.value)})} className="bg-background/50 h-10" />
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Small Blind (R$)</Label>
+                      <Input type="number" value={currentData?.smallBlind || 0} onChange={(e) => setCurrentData({...currentData, smallBlind: Number(e.target.value)})} className="bg-background/50 h-10 rounded-xl" />
                     </div>
                     <div className="grid gap-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Big Blind</Label>
-                      <Input type="number" value={currentData?.bigBlind || 0} onChange={(e) => setCurrentData({...currentData, bigBlind: Number(e.target.value)})} className="bg-background/50 h-10" />
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Big Blind (R$)</Label>
+                      <Input type="number" value={currentData?.bigBlind || 0} onChange={(e) => setCurrentData({...currentData, bigBlind: Number(e.target.value)})} className="bg-background/50 h-10 rounded-xl" />
                     </div>
                   </div>
                   <div className="flex items-center justify-between p-4 bg-background/30 rounded-2xl border border-white/5">
-                    <Label className="text-sm font-bold">Oponentes IA (Bots)</Label>
+                    <div className="flex flex-col gap-0.5">
+                      <Label className="text-sm font-bold uppercase tracking-tighter italic">Oponentes IA (Bots)</Label>
+                      <span className="text-[10px] text-muted-foreground">Ativa oponentes inteligentes nesta mesa.</span>
+                    </div>
                     <Switch checked={currentData?.hasBots || false} onCheckedChange={(v) => setCurrentData({...currentData, hasBots: v})} />
                   </div>
                 </div>
@@ -431,16 +485,16 @@ export default function AdminPanel() {
               {editType === "slot" && (
                 <div className="space-y-4">
                    <div className="grid gap-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Nome do Jogo</Label>
-                    <Input value={currentData?.gameName || ""} onChange={(e) => setCurrentData({...currentData, gameName: e.target.value})} className="bg-background/50 h-10" />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Nome do Jogo</Label>
+                    <Input value={currentData?.gameName || ""} onChange={(e) => setCurrentData({...currentData, gameName: e.target.value})} className="bg-background/50 h-10 rounded-xl" />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">RTP (%)</Label>
-                      <Input type="number" value={currentData?.rtpPercentage || 0} onChange={(e) => setCurrentData({...currentData, rtpPercentage: Number(e.target.value)})} className="bg-background/50 h-10" />
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">RTP (%)</Label>
+                      <Input type="number" value={currentData?.rtpPercentage || 0} onChange={(e) => setCurrentData({...currentData, rtpPercentage: Number(e.target.value)})} className="bg-background/50 h-10 rounded-xl" />
                     </div>
                     <div className="grid gap-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Ativo</Label>
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Jogo Ativo</Label>
                       <Switch checked={currentData?.isActive || false} onCheckedChange={(v) => setCurrentData({...currentData, isActive: v})} className="mt-2" />
                     </div>
                   </div>
@@ -449,8 +503,10 @@ export default function AdminPanel() {
             </div>
 
             <DialogFooter className="flex-col sm:flex-row gap-2">
-              <Button variant="outline" className="w-full sm:w-auto h-10 rounded-xl" onClick={() => setIsEditing(false)}>Cancelar</Button>
-              <Button onClick={handleSave} className="w-full sm:w-auto h-10 rounded-xl gap-2 font-bold"><Save className="h-4 w-4" /> SALVAR ALTERAÇÕES</Button>
+              <Button variant="outline" className="w-full sm:w-auto h-12 rounded-xl text-[10px] font-black uppercase tracking-widest" onClick={() => setIsEditing(false)}>Cancelar</Button>
+              <Button onClick={handleSave} className="w-full sm:w-auto h-12 rounded-xl gap-2 font-black uppercase tracking-widest bg-primary hover:bg-primary/90">
+                <Save className="h-4 w-4" /> SALVAR ALTERAÇÕES
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
