@@ -131,30 +131,35 @@ export default function AdminPanel() {
     setIsSeeding(true)
     try {
       const collectionsToWipe = [
-        "users", 
         "globalChat", 
         "directMessages", 
         "customBetEvents", 
         "pokerRooms", 
         "slotGameConfigurations",
-        "roles_admin"
+        "users",
+        "roles_admin" // Sempre por último para não perder permissão no meio do processo
       ]
 
       for (const colName of collectionsToWipe) {
         const q = query(collection(db, colName))
         const snapshot = await getDocs(q)
-        const batch = writeBatch(db)
         
+        if (snapshot.empty) continue
+
+        const batch = writeBatch(db)
         snapshot.docs.forEach((doc) => {
+          // Mantém apenas o admin atual na roles_admin para não perder o acesso ao painel imediatamente
+          if (colName === "roles_admin" && doc.id === user?.uid) return
           batch.delete(doc.ref)
         })
         
         await batch.commit()
       }
 
-      toast({ title: "Nuke Concluído", description: "Todos os dados foram removidos do banco." })
-    } catch (e) {
-      toast({ title: "Erro no Nuke", description: "Falha ao limpar alguns dados.", variant: "destructive" })
+      toast({ title: "Nuke Concluído", description: "O banco de dados foi limpo (com exceção do seu acesso admin)." })
+    } catch (e: any) {
+      console.error("Erro no nuke:", e)
+      toast({ title: "Erro no Nuke", description: "Falha ao limpar alguns dados. Verifique o console.", variant: "destructive" })
     } finally {
       setIsSeeding(false)
     }
@@ -350,7 +355,7 @@ export default function AdminPanel() {
                 <ScrollArea className="w-full">
                   <div className="min-w-[600px]">
                     <Table>
-                      <TableHeader><TableRow className="border-border"><TableHead>Mesa</TableHead><TableHead>Blinds</TableHead><TableHead>Bots</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow className="border-border"><TableHead>Mesa</TableHead><TableHead>Blinds</TableHead><TableHead>Bots</TableHead><TableHead className="text-right">Ações</TableHead></TableHeader>
                       <TableBody>
                         {loadingRooms ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           roomsData?.map((r) => (
@@ -383,7 +388,7 @@ export default function AdminPanel() {
                 <ScrollArea className="w-full">
                   <div className="min-w-[600px]">
                     <Table>
-                      <TableHeader><TableRow className="border-border"><TableHead>Jogo</TableHead><TableHead>RTP</TableHead><TableHead>Aposta Min/Max</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow className="border-border"><TableHead>Jogo</TableHead><TableHead>RTP</TableHead><TableHead>Aposta Min/Max</TableHead><TableHead className="text-right">Ações</TableHead></TableHeader>
                       <TableBody>
                         {loadingSlots ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           slotsData?.map((s) => (

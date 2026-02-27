@@ -28,7 +28,6 @@ service cloud.firestore {
 
     match /globalChat/{messageId} {
       allow read: if isSignedIn();
-      // Allow creation if user is signed in. isSystem can be set by client for mock webhooks.
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();
     }
@@ -36,15 +35,16 @@ service cloud.firestore {
     match /directMessages/{messageId} {
       allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     match /roles_admin/{adminId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
-      allow create: if isOwner(adminId) && request.auth.token.email == "admin@vladbet.com";
+      allow create: if (isOwner(adminId) && request.auth.token.email == "admin@vladbet.com") || isAdmin();
       allow update: if isAdmin();
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     match /customBetEvents/{eventId} {
