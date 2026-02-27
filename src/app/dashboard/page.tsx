@@ -1,24 +1,34 @@
 
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Coins, History, TrendingUp, Wallet, ArrowUpRight, ArrowDownRight, User, Loader2 } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Coins, History, TrendingUp, Wallet, ArrowUpRight, ArrowDownRight, User, Loader2, Save, Camera } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
-import { collection, doc, query, orderBy, limit } from "firebase/firestore"
+import { collection, doc, query, orderBy, limit, updateDoc } from "firebase/firestore"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
+import { useToast } from "@/hooks/use-toast"
 
 export default function UserDashboard() {
   const { user, isUserLoading } = useUser()
   const router = useRouter()
   const db = useFirestore()
+  const { toast } = useToast()
+
+  const [editMode, setEditMode] = useState(false)
+  const [profileForm, setProfileForm] = useState({
+    firstName: "",
+    profileImageUrl: ""
+  })
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -43,6 +53,30 @@ export default function UserDashboard() {
   const { data: profile, isLoading: isProfileLoading } = useDoc(userDocRef)
   const { data: transactions, isLoading: isTransactionsLoading } = useCollection(transactionsQuery)
 
+  useEffect(() => {
+    if (profile) {
+      setProfileForm({
+        firstName: profile.firstName || "",
+        profileImageUrl: profile.profileImageUrl || ""
+      })
+    }
+  }, [profile])
+
+  const handleUpdateProfile = async () => {
+    if (!db || !user) return
+
+    try {
+      await updateDoc(doc(db, "users", user.uid), {
+        firstName: profileForm.firstName,
+        profileImageUrl: profileForm.profileImageUrl
+      })
+      toast({ title: "Sucesso", description: "Perfil atualizado com sucesso." })
+      setEditMode(false)
+    } catch (e) {
+      toast({ title: "Erro", description: "Falha ao atualizar perfil.", variant: "destructive" })
+    }
+  }
+
   if (isUserLoading || !user) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -56,16 +90,49 @@ export default function UserDashboard() {
       <Navigation />
       
       <main className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center text-primary text-2xl font-bold border-2 border-primary/50">
-            {profile?.username?.substring(0, 2).toUpperCase() || "VB"}
+        <div className="flex flex-col md:flex-row md:items-center gap-6 mb-12 bg-secondary/20 p-8 rounded-[2rem] border border-white/5">
+          <div className="relative group">
+            <div className="h-24 w-24 rounded-3xl bg-primary/20 flex items-center justify-center text-primary text-3xl font-bold border-2 border-primary/50 overflow-hidden">
+              {profile?.profileImageUrl ? (
+                <img src={profile.profileImageUrl} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                profile?.username?.substring(0, 2).toUpperCase() || "VB"
+              )}
+            </div>
+            <Button 
+              size="icon" 
+              variant="secondary" 
+              className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full shadow-lg border border-border"
+              onClick={() => setEditMode(!editMode)}
+            >
+              <Camera className="h-4 w-4" />
+            </Button>
           </div>
-          <div>
-            <h1 className="text-3xl font-bold font-headline">Cofre de {profile?.firstName || profile?.username || "Vlad"}</h1>
-            <p className="text-muted-foreground">
-              Membro desde {profile?.registrationDate ? format(new Date(profile.registrationDate), "MMM yyyy", { locale: ptBR }) : "Jan 2024"} • Nível VIP {profile?.accessLevel === 'admin' ? 'Admin' : '4'}
+          <div className="flex-1">
+            <h1 className="text-4xl font-bold font-headline tracking-tighter">Cofre de {profile?.firstName || profile?.username || "Vlad"}</h1>
+            <p className="text-muted-foreground flex items-center gap-2 mt-1">
+              <Badge variant="outline" className="border-primary/50 text-primary uppercase text-[8px]">Membro VIP</Badge>
+              • Desde {profile?.registrationDate ? format(new Date(profile.registrationDate), "MMM yyyy", { locale: ptBR }) : "Jan 2024"}
             </p>
           </div>
+          {editMode && (
+            <Card className="flex-1 max-w-md bg-background/50 border-primary/20 p-4 animate-in fade-in slide-in-from-right-4">
+              <div className="space-y-4">
+                <div className="grid gap-2">
+                  <Label>Seu Nome</Label>
+                  <Input value={profileForm.firstName} onChange={(e) => setProfileForm({...profileForm, firstName: e.target.value})} className="h-9 text-sm" />
+                </div>
+                <div className="grid gap-2">
+                  <Label>URL da Foto de Perfil</Label>
+                  <Input value={profileForm.profileImageUrl} onChange={(e) => setProfileForm({...profileForm, profileImageUrl: e.target.value})} className="h-9 text-sm" placeholder="https://..." />
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1 gap-2" onClick={handleUpdateProfile}><Save className="h-4 w-4" /> Salvar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditMode(false)}>Cancelar</Button>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
@@ -199,7 +266,7 @@ export default function UserDashboard() {
                     {profile?.lastLoginDate ? format(new Date(profile.lastLoginDate), "dd/MM HH:mm") : "Hoje"}
                   </div>
                 </div>
-                <Button variant="outline" className="w-full text-xs h-8">Atualizar Perfil</Button>
+                <Button variant="outline" className="w-full text-xs h-8" onClick={() => setEditMode(true)}>Atualizar Perfil</Button>
               </CardContent>
             </Card>
 

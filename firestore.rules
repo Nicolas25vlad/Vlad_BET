@@ -1,17 +1,7 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * VLAD BET SECURITY RULES - PROTOTYPING MODE
-     * 
-     * CORE PHILOSOPHY:
-     * This ruleset implements a strict user-ownership and role-based authorization model.
-     * It includes a fallback for the default admin email to ensure immediate access
-     * before the database roles are fully synced.
-     */
-
-    // --- GLOBAL HELPER FUNCTIONS ---
 
     function isSignedIn() {
       return request.auth != null;
@@ -21,10 +11,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) ||
@@ -32,62 +18,20 @@ service cloud.firestore {
       );
     }
 
-    function isParticipant(participantList) {
-      return isSignedIn() && request.auth.uid in participantList;
-    }
-
-    // --- COLLECTION RULES ---
-
-    /**
-     * @description Rules for user profiles. Only the user or an admin can access.
-     */
     match /users/{userId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if (isExistingOwner(userId) && request.resource.data.id == userId) || isAdmin();
-      allow delete: if false;
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Personal financial records. Restricted to the specific user.
-     */
-    match /users/{userId}/transactions/{transactionId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update, delete: if false;
+    match /globalChat/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
     }
 
-    /**
-     * @description Audit logs for user activity. Restricted to the user.
-     */
-    match /users/{userId}/activityLogs/{logId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update, delete: if false;
-    }
-
-    /**
-     * @description Records of bets placed by users.
-     */
-    match /users/{userId}/userBets/{betId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isAdmin(); 
-      allow delete: if false;
-    }
-
-    /**
-     * @description Individual slot machine results.
-     */
-    match /users/{userId}/slotSpins/{spinId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update, delete: if false;
-    }
-
-    /**
-     * @description Admin role registration.
-     */
     match /roles_admin/{adminId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
@@ -96,56 +40,31 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    /**
-     * @description Custom betting events managed by admins.
-     */
+    // Permitir leitura pública para catálogos
     match /customBetEvents/{eventId} {
-      allow get, list: if true; 
-      allow create, update, delete: if isAdmin();
-
+      allow read: if true;
+      allow write: if isAdmin();
       match /betOffers/{offerId} {
-        allow get, list: if true;
-        allow create, update, delete: if isAdmin();
+        allow read: if true;
+        allow write: if isAdmin();
       }
     }
 
-    /**
-     * @description Game configurations for slots.
-     */
-    match /slotGameConfigurations/{configId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
-    }
-
-    /**
-     * @description Poker room definitions.
-     */
     match /pokerRooms/{roomId} {
-      allow get, list: if true;
+      allow read: if true;
       allow create: if isSignedIn();
-      allow update, delete: if isAdmin();
-
-      match /sessions/{sessionId} {
-        allow get: if isParticipant(resource.data.playerIds) || isAdmin();
-        allow list: if isSignedIn(); 
-        allow create: if isAdmin() || isSignedIn(); 
-        allow update: if isParticipant(resource.data.playerIds) || isAdmin();
-        allow delete: if isAdmin();
-
-        match /playerSessionData/{dataId} {
-          allow get, list, create, update, delete: if isParticipant(get(/databases/$(database)/documents/pokerRooms/$(roomId)/sessions/$(sessionId)).data.playerIds) || isAdmin();
-        }
-        match /pokerHands/{handId} {
-          allow get, list, create, update, delete: if isParticipant(get(/databases/$(database)/documents/pokerRooms/$(roomId)/sessions/$(sessionId)).data.playerIds) || isAdmin();
-        }
-        match /chatMessages/{chatId} {
-          allow get, list, create, update, delete: if isParticipant(get(/databases/$(database)/documents/pokerRooms/$(roomId)/sessions/$(sessionId)).data.playerIds) || isAdmin();
-        }
-      }
+      allow update: if isAdmin() || (isSignedIn() && resource.data.creatorId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
-    match /pokerBotProfiles/{botId} {
-      allow read, write: if isAdmin();
+    match /slotGameConfigurations/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
+    
+    // Subcoleções de usuário
+    match /users/{userId}/transactions/{txId} { allow read, write: if isOwner(userId) || isAdmin(); }
+    match /users/{userId}/userBets/{betId} { allow read, write: if isOwner(userId) || isAdmin(); }
+    match /users/{userId}/slotSpins/{spinId} { allow read, write: if isOwner(userId) || isAdmin(); }
   }
 }

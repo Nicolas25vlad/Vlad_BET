@@ -1,8 +1,9 @@
+
 "use client"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Spade, Gamepad2, Trophy, User, LayoutDashboard, Coins, LogOut, Settings, LogIn } from "lucide-react"
+import { Spade, Gamepad2, Trophy, User, LayoutDashboard, Coins, LogOut, Settings, MessageCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,6 +36,7 @@ export function Navigation() {
     { href: "/poker", label: "Poker", icon: Spade },
     { href: "/slots", label: "Slots", icon: Gamepad2 },
     { href: "/bets", label: "Apostas", icon: Trophy },
+    { href: "/chat", label: "Chat Global", icon: MessageCircle },
   ]
 
   const handleSignOut = () => {
