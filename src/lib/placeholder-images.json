@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "poker-hero",
+      "description": "High stakes poker table with chips and cards",
+      "imageUrl": "https://images.unsplash.com/photo-1626775238053-4315516eedc9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwb2tlciUyMGNhc2lub3xlbnwwfHx8fDE3NzIxODc4MzZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "poker casino"
+    },
+    {
+      "id": "slots-hero",
+      "description": "Luxury slot machine interface with neon lights",
+      "imageUrl": "https://images.unsplash.com/photo-1771308357194-b35b1bf00f1a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzbG90cyUyMG1hY2hpbmV8ZW58MHx8fHwxNzcyMTg3ODM2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "slots machine"
+    },
+    {
+      "id": "betting-hero",
+      "description": "Abstract sports betting data visualization",
+      "imageUrl": "https://images.unsplash.com/photo-1572322180829-d313de469f34?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxiZXR0aW5nJTIwZ2FtYmxpbmd8ZW58MHx8fHwxNzcyMTg3ODM3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "betting gambling"
+    }
+  ]
 }

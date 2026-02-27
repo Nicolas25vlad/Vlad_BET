@@ -1,0 +1,207 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Navigation } from "@/components/Navigation"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Spade, Heart, Diamond, Club, Users, MessageSquare, Send } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { playAgainstAIPokerBots, type PokerBotInput, type PokerBotOutput } from "@/ai/flows/play-against-ai-poker-bots"
+
+export default function PokerTable({ params }: { params: { roomId: string } }) {
+  const [pot, setPot] = useState(1200)
+  const [playerHand, setPlayerHand] = useState(["As", "Ks"])
+  const [communityCards, setCommunityCards] = useState(["Th", "Jh", "2d"])
+  const [currentTurn, setCurrentTurn] = useState("player")
+  const [botAction, setBotAction] = useState<PokerBotOutput | null>(null)
+  const [messages, setMessages] = useState([
+    { user: "System", text: "Game started. Stakes: $10/$20" },
+    { user: "Bot_Aggro", text: "Good luck everyone." },
+  ])
+  const [inputMsg, setInputMsg] = useState("")
+
+  const handleAction = async (action: string) => {
+    setMessages(prev => [...prev, { user: "Vlad", text: `I ${action}` }])
+    setCurrentTurn("bot")
+    
+    // Trigger AI Bot Logic
+    const botInput: PokerBotInput = {
+      hand: ["Qc", "Qs"],
+      communityCards: communityCards,
+      potSize: pot,
+      currentBet: 40,
+      playerStack: 5000,
+      playersInHand: 2,
+      botPersonality: "aggressive",
+    }
+
+    try {
+      const response = await playAgainstAIPokerBots(botInput)
+      setBotAction(response)
+      setMessages(prev => [...prev, { user: "Bot_Aggro", text: `${response.action.toUpperCase()} - ${response.reasoning}` }])
+      
+      if (response.action === "raise" && response.raiseAmount) {
+        setPot(prev => prev + response.raiseAmount!)
+      }
+    } catch (error) {
+      console.error("AI Error:", error)
+    } finally {
+      setCurrentTurn("player")
+    }
+  }
+
+  const sendMessage = () => {
+    if (!inputMsg.trim()) return
+    setMessages(prev => [...prev, { user: "Vlad", text: inputMsg }])
+    setInputMsg("")
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <Navigation />
+      
+      <main className="flex-1 container mx-auto p-4 flex flex-col">
+        {/* Table Area */}
+        <div className="relative flex-1 poker-table rounded-[150px] my-12 flex flex-col items-center justify-center min-h-[500px]">
+          {/* Pot Display */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+            <Badge className="bg-black/60 text-yellow-500 text-2xl px-6 py-2 border-2 border-yellow-500/30 mb-4">
+              POT: ${pot}
+            </Badge>
+            <div className="flex gap-2">
+              {communityCards.map((card, idx) => (
+                <PokerCard key={idx} card={card} />
+              ))}
+            </div>
+          </div>
+
+          {/* Player Seat (Bottom) */}
+          <div className="absolute -bottom-12 flex flex-col items-center">
+            <div className="flex gap-4 mb-4">
+              {playerHand.map((card, idx) => (
+                <PokerCard key={idx} card={card} large />
+              ))}
+            </div>
+            <Badge variant="secondary" className="px-4 py-1 text-lg border-primary/50 bg-black/80">
+              Vlad (YOU) - $25,430
+            </Badge>
+          </div>
+
+          {/* Bot Seats */}
+          <div className="absolute -top-8 left-1/4 flex flex-col items-center">
+            <Badge variant="outline" className="bg-black/80 text-accent border-accent/40 mb-2">
+              Bot_Aggro - $4,820
+            </Badge>
+            <div className="flex gap-1">
+              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+            </div>
+          </div>
+
+          <div className="absolute top-1/2 -right-8 -translate-y-1/2 flex flex-col items-center">
+            <Badge variant="outline" className="bg-black/80 text-muted-foreground border-border mb-2">
+              Bot_Neutral - $2,100
+            </Badge>
+            <div className="flex gap-1">
+              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+            </div>
+          </div>
+        </div>
+
+        {/* Controls and Chat */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card className="md:col-span-2 bg-secondary/50 border-border">
+            <CardContent className="p-6 flex items-center justify-between gap-4">
+              <div className="flex gap-2">
+                <Button 
+                  variant="destructive" 
+                  className="rounded-xl px-8"
+                  onClick={() => handleAction("fold")}
+                  disabled={currentTurn !== "player"}
+                >
+                  Fold
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="rounded-xl px-8 border-primary text-primary"
+                  onClick={() => handleAction("check")}
+                  disabled={currentTurn !== "player"}
+                >
+                  Check
+                </Button>
+                <Button 
+                  className="rounded-xl px-8 bg-primary hover:bg-primary/90"
+                  onClick={() => handleAction("call")}
+                  disabled={currentTurn !== "player"}
+                >
+                  Call $40
+                </Button>
+              </div>
+              <div className="flex items-center gap-3 bg-background/50 p-2 rounded-xl border border-border">
+                <span className="text-sm font-medium text-muted-foreground">Raise To:</span>
+                <Input type="number" defaultValue={100} className="w-24 h-8 bg-transparent border-none text-right font-bold" />
+                <Button size="sm" onClick={() => handleAction("raise")} disabled={currentTurn !== "player"}>Confirm</Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-secondary/50 border-border h-48 flex flex-col">
+            <div className="p-3 border-b flex items-center gap-2 text-sm font-bold">
+              <MessageSquare className="h-4 w-4 text-primary" />
+              TABLE CHAT
+            </div>
+            <ScrollArea className="flex-1 p-3">
+              <div className="space-y-2">
+                {messages.map((m, i) => (
+                  <div key={i} className="text-xs">
+                    <span className={cn(
+                      "font-bold mr-2",
+                      m.user === "Vlad" ? "text-primary" : "text-accent"
+                    )}>{m.user}:</span>
+                    <span className="text-muted-foreground">{m.text}</span>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+            <div className="p-2 border-t flex gap-2">
+              <Input 
+                placeholder="Type a message..." 
+                className="h-8 text-xs bg-background/30" 
+                value={inputMsg}
+                onChange={(e) => setInputMsg(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+              />
+              <Button size="sm" className="h-8 w-8 p-0" onClick={sendMessage}>
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function PokerCard({ card, large = false }: { card: string, large?: boolean }) {
+  const suit = card[1]
+  const value = card[0]
+  const isRed = suit === 'h' || suit === 'd'
+  
+  const SuitIcon = suit === 's' ? Spade : suit === 'h' ? Heart : suit === 'd' ? Diamond : Club
+
+  return (
+    <div className={cn(
+      "bg-white rounded-md flex flex-col items-center justify-between p-1 shadow-md border border-gray-300 transition-transform hover:scale-110",
+      large ? "w-16 h-24" : "w-10 h-14",
+      isRed ? "text-red-600" : "text-black"
+    )}>
+      <span className={cn("font-bold leading-none", large ? "text-xl" : "text-sm")}>{value}</span>
+      <SuitIcon className={large ? "h-6 w-6" : "h-4 w-4"} fill="currentColor" />
+      <span className={cn("font-bold leading-none rotate-180", large ? "text-xl" : "text-sm")}>{value}</span>
+    </div>
+  )
+}
