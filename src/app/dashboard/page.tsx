@@ -1,5 +1,8 @@
+
 "use client"
 
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -14,7 +17,14 @@ import { ptBR } from "date-fns/locale"
 
 export default function UserDashboard() {
   const { user, isUserLoading } = useUser()
+  const router = useRouter()
   const db = useFirestore()
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login")
+    }
+  }, [user, isUserLoading, router])
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null
@@ -33,7 +43,7 @@ export default function UserDashboard() {
   const { data: profile, isLoading: isProfileLoading } = useDoc(userDocRef)
   const { data: transactions, isLoading: isTransactionsLoading } = useCollection(transactionsQuery)
 
-  if (isUserLoading || isProfileLoading) {
+  if (isUserLoading || !user) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

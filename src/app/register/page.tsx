@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -8,20 +9,20 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { useAuth } from "@/firebase"
-import { initiateEmailSignUp } from "@/firebase/non-blocking-login"
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus, Loader2, ArrowLeft } from "lucide-react"
+import { createUserWithEmailAndPassword } from "firebase/auth"
 
 export default function RegisterPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [username, setUsername] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { auth } = { auth: useAuth() }
+  const auth = useAuth()
   const router = useRouter()
   const { toast } = useToast()
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (password.length < 6) {
@@ -36,16 +37,24 @@ export default function RegisterPage() {
     setIsLoading(true)
     
     try {
-      initiateEmailSignUp(auth, email, password)
+      await createUserWithEmailAndPassword(auth, email, password)
       toast({
-        title: "Cadastro em andamento",
-        description: "Estamos criando seu perfil de apostador...",
+        title: "Sucesso!",
+        description: "Sua conta de apostador foi criada.",
       })
-      setTimeout(() => router.push("/dashboard"), 2000)
+      router.push("/dashboard")
     } catch (error: any) {
+      let message = "Tente um e-mail diferente ou uma senha mais forte."
+      
+      if (error.code === 'auth/email-already-in-use') {
+        message = "Este e-mail já está em uso por outro usuário."
+      } else if (error.code === 'auth/invalid-email') {
+        message = "O formato do e-mail é inválido."
+      }
+
       toast({
         title: "Erro no cadastro",
-        description: "Tente um e-mail diferente ou uma senha mais forte.",
+        description: message,
         variant: "destructive",
       })
       setIsLoading(false)

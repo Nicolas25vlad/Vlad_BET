@@ -1,7 +1,8 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -18,15 +19,16 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, writeBatch, deleteDoc, setDoc, updateDoc, addDoc } from "firebase/firestore"
+import { collection, doc, writeBatch, deleteDoc, setDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
 
 export default function AdminPanel() {
   const { toast } = useToast()
+  const router = useRouter()
   const db = useFirestore()
-  const { user } = useUser()
+  const { user, isUserLoading } = useUser()
   const [isSeeding, setIsSeeding] = useState(false)
   
   // CRUD State
@@ -34,11 +36,18 @@ export default function AdminPanel() {
   const [editType, setEditType] = useState<"user" | "event" | "room" | "slot" | null>(null)
   const [currentData, setCurrentData] = useState<any>(null)
 
+  // Redirect if not logged in
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login")
+    }
+  }, [user, isUserLoading, router])
+
   // Firestore Queries
-  const usersQuery = useMemoFirebase(() => db ? collection(db, "users") : null, [db])
-  const eventsQuery = useMemoFirebase(() => db ? collection(db, "customBetEvents") : null, [db])
-  const roomsQuery = useMemoFirebase(() => db ? collection(db, "pokerRooms") : null, [db])
-  const slotsQuery = useMemoFirebase(() => db ? collection(db, "slotGameConfigurations") : null, [db])
+  const usersQuery = useMemoFirebase(() => (db && user) ? collection(db, "users") : null, [db, user])
+  const eventsQuery = useMemoFirebase(() => (db && user) ? collection(db, "customBetEvents") : null, [db, user])
+  const roomsQuery = useMemoFirebase(() => (db && user) ? collection(db, "pokerRooms") : null, [db, user])
+  const slotsQuery = useMemoFirebase(() => (db && user) ? collection(db, "slotGameConfigurations") : null, [db, user])
 
   const { data: usersData, isLoading: loadingUsers } = useCollection(usersQuery)
   const { data: eventsData, isLoading: loadingEvents } = useCollection(eventsQuery)
@@ -141,6 +150,14 @@ export default function AdminPanel() {
     } finally {
       setIsSeeding(false)
     }
+  }
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (
