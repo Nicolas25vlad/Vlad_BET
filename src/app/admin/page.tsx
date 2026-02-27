@@ -6,22 +6,29 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Users, LayoutDashboard, Settings, Trophy, TrendingUp, Ban, Pencil, Plus, Database, Loader2 } from "lucide-react"
+import { Users, LayoutDashboard, Settings, Trophy, Ban, Pencil, Plus, Database, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useFirestore, useCollection, useMemoFirebase } from "@/firebase"
-import { collection, doc, setDoc, writeBatch } from "firebase/firestore"
+import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
+import { collection, doc, writeBatch } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 
 export default function AdminPanel() {
   const { toast } = useToast()
   const db = useFirestore()
+  const { user } = useUser()
   const [isSeeding, setIsSeeding] = useState(false)
 
-  // Fetch real data for display
-  const usersQuery = useMemoFirebase(() => db ? collection(db, "users") : null, [db])
-  const eventsQuery = useMemoFirebase(() => db ? collection(db, "customBetEvents") : null, [db])
+  // Fetch real data for display, only if user is the admin
+  const usersQuery = useMemoFirebase(() => {
+    if (!db || !user || user.email !== 'admin@vladbet.com') return null
+    return collection(db, "users")
+  }, [db, user])
+
+  const eventsQuery = useMemoFirebase(() => {
+    if (!db || !user || user.email !== 'admin@vladbet.com') return null
+    return collection(db, "customBetEvents")
+  }, [db, user])
 
   const { data: usersData, isLoading: loadingUsers } = useCollection(usersQuery)
   const { data: eventsData, isLoading: loadingEvents } = useCollection(eventsQuery)
@@ -133,7 +140,7 @@ export default function AdminPanel() {
                   </TableHeader>
                   <TableBody>
                     {loadingUsers ? (
-                      <TableRow><TableCell colSpan={4} className="text-center">Carregando...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
                     ) : usersData?.map((user) => (
                       <TableRow key={user.id}>
                         <TableCell>
@@ -182,7 +189,7 @@ export default function AdminPanel() {
                   </TableHeader>
                   <TableBody>
                     {loadingEvents ? (
-                      <TableRow><TableCell colSpan={4} className="text-center">Carregando...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
                     ) : eventsData?.map((event) => (
                       <TableRow key={event.id}>
                         <TableCell className="font-medium">{event.eventName}</TableCell>
