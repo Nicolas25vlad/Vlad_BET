@@ -20,11 +20,9 @@ export function SyncUser() {
       const userRef = doc(db, 'users', user.uid);
       const userSnap = await getDoc(userRef);
 
-      // Define se o usuário deve ser admin baseado no e-mail
       const isAdminEmail = user.email === 'admin@vladbet.com';
 
       if (!userSnap.exists()) {
-        // Criar perfil inicial para o novo usuário com saldo zerado para o lançamento
         const initialProfile = {
           id: user.uid,
           username: user.displayName || `user_${user.uid.substring(0, 5)}`,
@@ -42,13 +40,11 @@ export function SyncUser() {
 
         await setDoc(userRef, initialProfile);
 
-        // Se for admin, também adiciona na coleção de roles_admin para regras de segurança
         if (isAdminEmail) {
           const adminRoleRef = doc(db, 'roles_admin', user.uid);
           await setDoc(adminRoleRef, { adminId: user.uid, enabled: true });
         }
       } else {
-        // Se o usuário já existe mas é o e-mail de admin e não tem nível admin, atualiza
         const currentData = userSnap.data();
         if (isAdminEmail && currentData.accessLevel !== 'admin') {
           await setDoc(userRef, { ...currentData, accessLevel: 'admin' }, { merge: true });

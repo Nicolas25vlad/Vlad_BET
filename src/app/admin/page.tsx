@@ -15,15 +15,14 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { 
   Users, LayoutDashboard, Settings, Trophy, Pencil, Plus, 
-  Loader2, Trash2, Spade, Gamepad2, Save, Bomb, MessageCircle 
+  Loader2, Trash2, Save, Bomb, MessageCircle 
 } from "lucide-react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
 import { collection, doc, writeBatch, deleteDoc, setDoc, getDocs, query, orderBy, limit } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
-import { format } from "date-fns"
-import { ptBR } from "date-fns/locale"
+import { format, isValid } from "date-fns"
 
 export default function AdminPanel() {
   const { toast } = useToast()
@@ -59,12 +58,9 @@ export default function AdminPanel() {
   const handleSave = () => {
     if (!db || !editType) return
 
-    let collectionName = "users"
-    if (editType === "event") collectionName = "customBetEvents"
-
-    const docRef = currentData?.id 
-      ? doc(db, collectionName, String(currentData.id))
-      : doc(collection(db, collectionName))
+    const collectionName = editType === "event" ? "customBetEvents" : "users"
+    const docId = currentData?.id ? String(currentData.id) : undefined
+    const docRef = docId ? doc(db, collectionName, docId) : doc(collection(db, collectionName))
 
     const finalData = { 
       ...currentData, 
@@ -78,30 +74,39 @@ export default function AdminPanel() {
         setIsEditing(false)
       })
       .catch((e) => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: docRef.path,
-          operation: currentData?.id ? 'update' : 'create',
+          operation: docId ? 'update' : 'create',
           requestResourceData: finalData
-        })
-        errorEmitter.emit('permission-error', permissionError)
+        }))
       })
   }
 
   const handleDelete = (type: string, id: string) => {
-    if (!db || !id || !confirm("Deseja excluir este item?")) return
+    if (!db || !id) return
+    if (!window.confirm("Deseja excluir este item permanentemente?")) return
     
     let col = "users"
     if (type === "event") col = "customBetEvents"
     if (type === "chat") col = "globalChat"
 
     const docRef = doc(db, col, id)
-    deleteDoc(docRef).catch((e) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRef.path, operation: 'delete' }))
-    })
+    deleteDoc(docRef)
+      .then(() => {
+        toast({ title: "Excluído", description: "Item removido com sucesso." })
+      })
+      .catch((e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ 
+          path: docRef.path, 
+          operation: 'delete' 
+        }))
+      })
   }
 
   const wipeAllData = async () => {
-    if (!db || !confirm("CUIDADO: Isso apagará TODOS os dados. Deseja continuar?")) return
+    if (!db || !user) return
+    if (!window.confirm("CUIDADO: Isso apagará TODOS os dados do sistema. Deseja continuar?")) return
+    
     setIsSeeding(true)
     try {
       const cols = ["globalChat", "directMessages", "customBetEvents", "pokerRooms", "slotGameConfigurations", "users", "roles_admin"]
@@ -109,12 +114,14 @@ export default function AdminPanel() {
         const snapshot = await getDocs(query(collection(db, colName)))
         const batch = writeBatch(db)
         snapshot.docs.forEach((doc) => {
-          if (colName === "roles_admin" && doc.id === user?.uid) return
+          // Não deletar o próprio cargo de admin para não perder acesso durante o processo
+          if (colName === "roles_admin" && doc.id === user.uid) return
+          if (colName === "users" && doc.id === user.uid) return
           batch.delete(doc.ref)
         })
         await batch.commit()
       }
-      toast({ title: "Nuke Concluído" })
+      toast({ title: "Nuke Concluído", description: "O banco de dados foi resetado." })
     } catch (e) {
       toast({ title: "Erro no Nuke", variant: "destructive" })
     } finally {
@@ -123,7 +130,17 @@ export default function AdminPanel() {
   }
 
   if (isUserLoading || !user) {
-    return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  const safeFormatDate = (dateStr: string) => {
+    if (!dateStr) return "-"
+    const date = new Date(dateStr)
+    return isValid(date) ? format(date, "dd/MM HH:mm") : "-"
   }
 
   return (
@@ -211,7 +228,7 @@ export default function AdminPanel() {
                             <TableCell className="font-bold text-xs">{m.userName || "BOT"}</TableCell>
                             <TableCell className="max-w-[300px] truncate text-xs italic">"{m.text}"</TableCell>
                             <TableCell className="text-[10px] text-muted-foreground">
-                              {m.timestamp ? format(new Date(m.timestamp), "dd/MM HH:mm") : "-"}
+                              {safeFormatDate(m.timestamp)}
                             </TableCell>
                             <TableCell className="text-right flex justify-end gap-1">
                               <Button size="icon" variant="ghost" onClick={() => handleDelete("chat", m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
@@ -260,7 +277,7 @@ export default function AdminPanel() {
           <DialogContent className="max-w-md bg-secondary border-border">
             <DialogHeader>
               <DialogTitle className="uppercase italic">
-                {currentData?.id ? 'EDITAR' : 'CRIAR'} {String(editType).toUpperCase()}
+                {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType ? editType.toUpperCase() : "ITEM"}
               </DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
