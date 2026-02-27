@@ -23,6 +23,16 @@ export default function RegisterPage() {
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (password.length < 6) {
+      toast({
+        title: "Senha muito curta",
+        description: "A senha deve ter pelo menos 6 caracteres.",
+        variant: "destructive",
+      })
+      return
+    }
+
     setIsLoading(true)
     
     try {
@@ -35,7 +45,7 @@ export default function RegisterPage() {
     } catch (error: any) {
       toast({
         title: "Erro no cadastro",
-        description: "Tente um e-mail diferente ou senha mais forte.",
+        description: "Tente um e-mail diferente ou uma senha mais forte.",
         variant: "destructive",
       })
       setIsLoading(false)
@@ -92,6 +102,7 @@ export default function RegisterPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="bg-background/50"
               />
+              <p className="text-[10px] text-muted-foreground">Mínimo de 6 caracteres.</p>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
