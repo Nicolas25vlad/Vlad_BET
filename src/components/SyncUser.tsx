@@ -1,13 +1,13 @@
+
 'use client';
 
 import { useEffect } from 'react';
 import { useUser, useFirestore } from '@/firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 /**
  * Componente responsável por garantir que o documento do usuário exista no Firestore.
- * Se não existir, cria um perfil padrão com saldo inicial.
- * Também concede privilégios de admin para o e-mail padrão.
+ * No lançamento, o saldo inicial é definido como 0.00.
  */
 export function SyncUser() {
   const { user } = useUser();
@@ -24,7 +24,7 @@ export function SyncUser() {
       const isAdminEmail = user.email === 'admin@vladbet.com';
 
       if (!userSnap.exists()) {
-        // Criar perfil inicial para o novo usuário
+        // Criar perfil inicial para o novo usuário com saldo zerado para o lançamento
         const initialProfile = {
           id: user.uid,
           username: user.displayName || `user_${user.uid.substring(0, 5)}`,
@@ -32,8 +32,8 @@ export function SyncUser() {
           firstName: user.displayName?.split(' ')[0] || 'Novo',
           lastName: user.displayName?.split(' ').slice(1).join(' ') || 'Jogador',
           registrationDate: new Date().toISOString(),
-          mainBalance: 1000.00, // Saldo inicial de boas-vindas
-          bonusBalance: 500.00,
+          mainBalance: 0.00, 
+          bonusBalance: 0.00,
           accessLevel: isAdminEmail ? 'admin' : 'user',
           isBanned: false,
           profileImageUrl: user.photoURL || `https://picsum.photos/seed/${user.uid}/200/200`,

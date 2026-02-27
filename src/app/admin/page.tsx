@@ -122,32 +122,41 @@ export default function AdminPanel() {
     })
   }
 
+  /**
+   * Função de seed limpa para o lançamento.
+   * Cria apenas as configurações básicas necessárias para o funcionamento dos jogos.
+   */
   const seedDatabase = async () => {
     if (!db) return
     setIsSeeding(true)
     try {
       const batch = writeBatch(db)
 
-      const rooms = [
-        { id: "room1", roomName: "Texas Hold'em - Iniciantes", gameType: "Texas Hold'em", smallBlind: 1, bigBlind: 2, minBuyIn: 40, maxBuyIn: 200, maxPlayers: 9, status: "open", creationDate: new Date().toISOString(), hasBots: true },
-        { id: "room2", roomName: "Vegas High Stakes", gameType: "Texas Hold'em", smallBlind: 50, bigBlind: 100, minBuyIn: 2000, maxBuyIn: 10000, maxPlayers: 6, status: "open", creationDate: new Date().toISOString(), hasBots: false }
-      ]
-      rooms.forEach(room => batch.set(doc(db, "pokerRooms", room.id), room))
-
-      const events = [
-        { id: "event1", eventName: "Vencedor do Oscar 2025", description: "Quem ganhará Melhor Filme?", creationDate: new Date().toISOString(), eventDate: "2025-03-10T00:00:00Z", status: "active", adminId: "system" }
-      ]
-      events.forEach(event => batch.set(doc(db, "customBetEvents", event.id), event))
-
+      // Configuração básica de Slot para que o jogo não quebre
       const slots = [
-        { id: "classic-neon", gameName: "Classic Neon Slots", reelCount: 3, symbolSet: ["🍒", "7️⃣", "💎"], minBet: 10, maxBet: 1000, rtpPercentage: 96, isActive: true, paylineConfigurations: "{}", payoutTable: "{}", probabilities: "{}" }
+        { 
+          id: "classic-neon", 
+          gameName: "Slots Neon Inicial", 
+          reelCount: 3, 
+          symbolSet: ["🍒", "🍋", "🔔", "💎", "7️⃣", "🍀"], 
+          minBet: 10, 
+          maxBet: 500, 
+          rtpPercentage: 96, 
+          isActive: true, 
+          paylineConfigurations: "{}", 
+          payoutTable: "{}", 
+          probabilities: "{}" 
+        }
       ]
       slots.forEach(slot => batch.set(doc(db, "slotGameConfigurations", slot.id), slot))
 
+      // Nenhuma sala de poker ou evento de aposta é criado por padrão no lançamento.
+      // O administrador deve criá-los manualmente através do CRUD.
+
       await batch.commit()
-      toast({ title: "Sucesso!", description: "Banco de dados populado com dados iniciais." })
+      toast({ title: "Sucesso!", description: "Configurações base de sistema aplicadas com sucesso." })
     } catch (e) {
-      toast({ title: "Erro", description: "Falha ao popular banco de dados.", variant: "destructive" })
+      toast({ title: "Erro", description: "Falha ao aplicar configurações base.", variant: "destructive" })
     } finally {
       setIsSeeding(false)
     }
@@ -173,7 +182,7 @@ export default function AdminPanel() {
           </div>
           <Button variant="outline" size="sm" onClick={seedDatabase} disabled={isSeeding} className="gap-2 border-primary/30 text-primary w-full md:w-auto">
             {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
-            Popular Banco
+            Resetar Configs Base
           </Button>
         </div>
 
@@ -193,13 +202,13 @@ export default function AdminPanel() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="p-4 md:p-6 pb-2">
-                  <CardDescription className="text-[10px] md:text-xs">Usuários</CardDescription>
+                  <CardDescription className="text-[10px] md:text-xs">Usuários Totais</CardDescription>
                   <CardTitle className="text-xl md:text-2xl">{usersData?.length || 0}</CardTitle>
                 </CardHeader>
               </Card>
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="p-4 md:p-6 pb-2">
-                  <CardDescription className="text-[10px] md:text-xs">Eventos</CardDescription>
+                  <CardDescription className="text-[10px] md:text-xs">Eventos Ativos</CardDescription>
                   <CardTitle className="text-xl md:text-2xl">{eventsData?.filter(e => e.status === 'active').length || 0}</CardTitle>
                 </CardHeader>
               </Card>
@@ -248,12 +257,11 @@ export default function AdminPanel() {
             </Card>
           </TabsContent>
 
-          {/* ... Repetir o padrão de ScrollArea para as outras abas conforme necessário ... */}
           <TabsContent value="events">
              <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6 border-b border-white/5">
-                <CardTitle className="text-lg">Eventos</CardTitle>
-                <Button size="sm" onClick={() => handleOpenEdit("event")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Novo</Button>
+                <CardTitle className="text-lg">Eventos de Apostas</CardTitle>
+                <Button size="sm" onClick={() => handleOpenEdit("event")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Novo Mercado</Button>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
@@ -284,8 +292,8 @@ export default function AdminPanel() {
           <TabsContent value="rooms">
             <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6 border-b border-white/5">
-                <CardTitle className="text-lg">Poker</CardTitle>
-                <Button size="sm" onClick={() => handleOpenEdit("room")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Nova</Button>
+                <CardTitle className="text-lg">Salas de Poker</CardTitle>
+                <Button size="sm" onClick={() => handleOpenEdit("room")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Nova Sala</Button>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
@@ -313,6 +321,39 @@ export default function AdminPanel() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <TabsContent value="slots">
+            <Card className="bg-secondary/30 border-border">
+              <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6 border-b border-white/5">
+                <CardTitle className="text-lg">Configurações de Slots</CardTitle>
+                <Button size="sm" onClick={() => handleOpenEdit("slot")} className="h-8 gap-1"><Plus className="h-3.5 w-3.5" /> Novo Slot</Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                <ScrollArea className="w-full">
+                  <div className="min-w-[600px]">
+                    <Table>
+                      <TableHeader><TableRow className="border-border"><TableHead>Jogo</TableHead><TableHead>RTP</TableHead><TableHead>Aposta Min/Max</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {loadingSlots ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
+                          slotsData?.map((s) => (
+                          <TableRow key={s.id} className="border-border">
+                            <TableCell className="font-bold text-sm">{s.gameName}</TableCell>
+                            <TableCell className="text-[10px]">{s.rtpPercentage}%</TableCell>
+                            <TableCell className="text-[10px]">R$ {s.minBet} - R$ {s.maxBet}</TableCell>
+                            <TableCell className="text-right flex justify-end gap-1">
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleOpenEdit("slot", s)}><Pencil className="h-4 w-4 text-primary" /></Button>
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDelete("slot", s.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
 
         {/* --- CRUD MODAL --- */}
@@ -322,7 +363,7 @@ export default function AdminPanel() {
               <DialogTitle className="text-xl md:text-2xl font-headline tracking-tighter">
                 {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType?.toUpperCase()}
               </DialogTitle>
-              <DialogDescription className="text-xs">Atualize os parâmetros no servidor Firestore.</DialogDescription>
+              <DialogDescription className="text-xs">As alterações serão aplicadas instantaneamente ao banco de dados.</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-2">
@@ -344,7 +385,6 @@ export default function AdminPanel() {
                 </>
               )}
 
-              {/* ... Outros campos de edição mantidos com ajustes de padding ... */}
               {editType === "event" && (
                 <>
                   <div className="grid gap-2">
@@ -382,8 +422,27 @@ export default function AdminPanel() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between p-4 bg-background/30 rounded-2xl border border-white/5">
-                    <Label className="text-sm font-bold">Oponentes IA</Label>
+                    <Label className="text-sm font-bold">Oponentes IA (Bots)</Label>
                     <Switch checked={currentData?.hasBots || false} onCheckedChange={(v) => setCurrentData({...currentData, hasBots: v})} />
+                  </div>
+                </div>
+              )}
+
+              {editType === "slot" && (
+                <div className="space-y-4">
+                   <div className="grid gap-2">
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">Nome do Jogo</Label>
+                    <Input value={currentData?.gameName || ""} onChange={(e) => setCurrentData({...currentData, gameName: e.target.value})} className="bg-background/50 h-10" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-1">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">RTP (%)</Label>
+                      <Input type="number" value={currentData?.rtpPercentage || 0} onChange={(e) => setCurrentData({...currentData, rtpPercentage: Number(e.target.value)})} className="bg-background/50 h-10" />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Ativo</Label>
+                      <Switch checked={currentData?.isActive || false} onCheckedChange={(v) => setCurrentData({...currentData, isActive: v})} className="mt-2" />
+                    </div>
                   </div>
                 </div>
               )}
@@ -391,7 +450,7 @@ export default function AdminPanel() {
 
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button variant="outline" className="w-full sm:w-auto h-10 rounded-xl" onClick={() => setIsEditing(false)}>Cancelar</Button>
-              <Button onClick={handleSave} className="w-full sm:w-auto h-10 rounded-xl gap-2 font-bold"><Save className="h-4 w-4" /> SALVAR</Button>
+              <Button onClick={handleSave} className="w-full sm:w-auto h-10 rounded-xl gap-2 font-bold"><Save className="h-4 w-4" /> SALVAR ALTERAÇÕES</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
