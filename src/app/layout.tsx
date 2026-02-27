@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { SyncUser } from '@/components/SyncUser';
 
 export const metadata: Metadata = {
   title: 'Vlad Bet - Jogos de Altas Apostas',
@@ -22,6 +23,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased bg-background text-foreground">
         <FirebaseClientProvider>
+          <SyncUser />
           {children}
           <Toaster />
         </FirebaseClientProvider>

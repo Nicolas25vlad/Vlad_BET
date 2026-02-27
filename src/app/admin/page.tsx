@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -7,31 +8,69 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Users, LayoutDashboard, Settings, Trophy, TrendingUp, Ban, Pencil, Plus } from "lucide-react"
+import { Users, LayoutDashboard, Settings, Trophy, TrendingUp, Ban, Pencil, Plus, Database, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase"
+import { collection, doc, setDoc, writeBatch } from "firebase/firestore"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AdminPanel() {
-  const users = [
-    { id: 1, name: "Vlad Dracula", email: "vlad@vladbet.com", balance: "R$ 25.430,00", status: "Ativo" },
-    { id: 2, name: "Van Helsing", email: "helsing@hunt.com", balance: "R$ 1.200,00", status: "Ativo" },
-    { id: 3, name: "Mina Harker", email: "mina@journal.com", balance: "R$ 450,00", status: "Banido" },
-    { id: 4, name: "Renfield", email: "flies@bug.com", balance: "R$ 0,00", status: "Ativo" },
-  ]
+  const { toast } = useToast()
+  const db = useFirestore()
+  const [isSeeding, setIsSeeding] = useState(false)
 
-  const customBets = [
-    { id: 1, event: "Sucesso Lançamento SpaceX", odds: "1.45", status: "Ativo", participants: 124 },
-    { id: 2, event: "Chuva em Londres (Amanhã)", odds: "2.10", status: "Ativo", participants: 45 },
-    { id: 3, event: "Próxima Alta Histórica do BTC", odds: "5.80", status: "Pausado", participants: 890 },
-  ]
+  // Fetch real data for display
+  const usersQuery = useMemoFirebase(() => db ? collection(db, "users") : null, [db])
+  const eventsQuery = useMemoFirebase(() => db ? collection(db, "customBetEvents") : null, [db])
+
+  const { data: usersData, isLoading: loadingUsers } = useCollection(usersQuery)
+  const { data: eventsData, isLoading: loadingEvents } = useCollection(eventsQuery)
+
+  const seedDatabase = async () => {
+    if (!db) return
+    setIsSeeding(true)
+    try {
+      const batch = writeBatch(db)
+
+      // Seed Poker Rooms
+      const rooms = [
+        { id: "room1", roomName: "Texas Hold'em - Iniciantes", gameType: "Texas Hold'em", smallBlind: 1, bigBlind: 2, minBuyIn: 40, maxBuyIn: 200, maxPlayers: 9, status: "open", creationDate: new Date().toISOString() },
+        { id: "room2", roomName: "Vegas High Stakes", gameType: "Texas Hold'em", smallBlind: 50, bigBlind: 100, minBuyIn: 2000, maxBuyIn: 10000, maxPlayers: 6, status: "open", creationDate: new Date().toISOString() },
+        { id: "room3", roomName: "Omaha Pro", gameType: "Omaha", smallBlind: 10, bigBlind: 20, minBuyIn: 400, maxBuyIn: 2000, maxPlayers: 9, status: "open", creationDate: new Date().toISOString() }
+      ]
+      rooms.forEach(room => batch.set(doc(db, "pokerRooms", room.id), room))
+
+      // Seed Custom Bet Events
+      const events = [
+        { id: "event1", eventName: "Vencedor do Oscar 2025", description: "Quem ganhará o prêmio de Melhor Filme?", creationDate: new Date().toISOString(), eventDate: "2025-03-10T00:00:00Z", status: "active", adminId: "system" },
+        { id: "event2", eventName: "Final da Champions League", description: "Resultado final do tempo regulamentar.", creationDate: new Date().toISOString(), eventDate: "2025-05-31T21:00:00Z", status: "active", adminId: "system" },
+        { id: "event3", eventName: "Preço do Bitcoin (Final do Ano)", description: "O BTC estará acima de $100k em 31/12?", creationDate: new Date().toISOString(), eventDate: "2024-12-31T23:59:59Z", status: "active", adminId: "system" }
+      ]
+      events.forEach(event => batch.set(doc(db, "customBetEvents", event.id), event))
+
+      await batch.commit()
+      toast({ title: "Sucesso!", description: "Banco de dados populado com dados iniciais." })
+    } catch (e) {
+      toast({ title: "Erro", description: "Falha ao popular banco de dados.", variant: "destructive" })
+    } finally {
+      setIsSeeding(false)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
       
       <main className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-3 mb-8">
-          <Settings className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold font-headline">Centro de Controle Admin</h1>
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-3">
+            <Settings className="h-8 w-8 text-primary" />
+            <h1 className="text-3xl font-bold font-headline">Centro de Controle Admin</h1>
+          </div>
+          <Button variant="outline" onClick={seedDatabase} disabled={isSeeding} className="gap-2 border-primary/50 text-primary">
+            {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+            Popular Banco de Dados
+          </Button>
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
@@ -51,23 +90,23 @@ export default function AdminPanel() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="pb-2">
-                  <CardDescription>Volume Total da Plataforma</CardDescription>
-                  <CardTitle className="text-2xl">R$ 1.245.000</CardTitle>
+                  <CardDescription>Total de Usuários</CardDescription>
+                  <CardTitle className="text-2xl">{usersData?.length || 0}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Badge className="bg-green-500/10 text-green-500 border-green-500/20">
-                    +12.5% vs mês anterior
+                    Sincronizado com Firestore
                   </Badge>
                 </CardContent>
               </Card>
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="pb-2">
-                  <CardDescription>Jogadores Ativos</CardDescription>
-                  <CardTitle className="text-2xl">4.231</CardTitle>
+                  <CardDescription>Eventos Ativos</CardDescription>
+                  <CardTitle className="text-2xl">{eventsData?.filter(e => e.status === 'active').length || 0}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <TrendingUp className="h-3 w-3" /> 142 novos hoje
+                    <Trophy className="h-3 w-3" /> Gestão em tempo real
                   </div>
                 </CardContent>
               </Card>
@@ -79,11 +118,7 @@ export default function AdminPanel() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle>Usuários Registrados</CardTitle>
-                  <CardDescription>Visualize e gerencie todos os participantes da plataforma.</CardDescription>
-                </div>
-                <div className="flex gap-2">
-                  <Input placeholder="Buscar usuários..." className="w-64 bg-background/50 h-9" />
-                  <Button size="sm">Buscar</Button>
+                  <CardDescription>Visualize e gerencie todos os participantes do Firestore.</CardDescription>
                 </div>
               </CardHeader>
               <CardContent>
@@ -91,33 +126,30 @@ export default function AdminPanel() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Usuário</TableHead>
-                      <TableHead>Saldo</TableHead>
+                      <TableHead>Saldo Principal</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map((user) => (
+                    {loadingUsers ? (
+                      <TableRow><TableCell colSpan={4} className="text-center">Carregando...</TableCell></TableRow>
+                    ) : usersData?.map((user) => (
                       <TableRow key={user.id}>
                         <TableCell>
-                          <div className="font-medium">{user.name}</div>
+                          <div className="font-medium">{user.username}</div>
                           <div className="text-xs text-muted-foreground">{user.email}</div>
                         </TableCell>
-                        <TableCell className="font-mono">{user.balance}</TableCell>
+                        <TableCell className="font-mono">R$ {user.mainBalance?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
                         <TableCell>
-                          <Badge variant={user.status === 'Ativo' ? 'default' : 'destructive'} className="text-[10px]">
-                            {user.status}
+                          <Badge variant={user.isBanned ? 'destructive' : 'default'} className="text-[10px]">
+                            {user.isBanned ? 'Banido' : 'Ativo'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button size="icon" variant="ghost" className="h-8 w-8 text-primary">
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive">
-                              <Ban className="h-4 w-4" />
-                            </Button>
-                          </div>
+                          <Button size="icon" variant="ghost" className="h-8 w-8 text-primary">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -131,11 +163,11 @@ export default function AdminPanel() {
             <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle>Apostas em Eventos Personalizados</CardTitle>
-                  <CardDescription>Crie e atualize odds para eventos especiais.</CardDescription>
+                  <CardTitle>Eventos Customizados</CardTitle>
+                  <CardDescription>Eventos vindos diretamente do banco de dados.</CardDescription>
                 </div>
                 <Button className="bg-primary hover:bg-primary/90 gap-2">
-                  <Plus className="h-4 w-4" /> Criar Nova Aposta
+                  <Plus className="h-4 w-4" /> Criar Novo
                 </Button>
               </CardHeader>
               <CardContent>
@@ -143,28 +175,28 @@ export default function AdminPanel() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nome do Evento</TableHead>
-                      <TableHead>Odds</TableHead>
-                      <TableHead>Participantes</TableHead>
+                      <TableHead>Data</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {customBets.map((bet) => (
-                      <TableRow key={bet.id}>
-                        <TableCell className="font-medium">{bet.event}</TableCell>
-                        <TableCell className="font-mono text-accent">{bet.odds}</TableCell>
-                        <TableCell>{bet.participants}</TableCell>
+                    {loadingEvents ? (
+                      <TableRow><TableCell colSpan={4} className="text-center">Carregando...</TableCell></TableRow>
+                    ) : eventsData?.map((event) => (
+                      <TableRow key={event.id}>
+                        <TableCell className="font-medium">{event.eventName}</TableCell>
+                        <TableCell className="text-xs">{event.eventDate}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className={cn(
                             "text-[10px]",
-                            bet.status === 'Ativo' ? "border-green-500 text-green-500" : "border-yellow-500 text-yellow-500"
+                            event.status === 'active' ? "border-green-500 text-green-500" : "border-yellow-500 text-yellow-500"
                           )}>
-                            {bet.status}
+                            {event.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="ghost">Editar Odds</Button>
+                          <Button size="sm" variant="ghost">Gerenciar</Button>
                         </TableCell>
                       </TableRow>
                     ))}
