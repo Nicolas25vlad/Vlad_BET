@@ -136,7 +136,7 @@ export function Navigation() {
                   <Button variant="ghost" className="relative h-8 w-8 md:h-10 md:w-10 rounded-full">
                     <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-primary/20">
                       <AvatarImage src={profile?.profileImageUrl || `https://picsum.photos/seed/${user?.uid}/100/100`} alt="Usuário" />
-                      <AvatarFallback>{profile?.username?.substring(0, 2).toUpperCase() || "VB"}</AvatarFallback>
+                      <AvatarFallback>{profile?.username?.substring(0, 2)?.toUpperCase() || "VB"}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>

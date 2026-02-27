@@ -98,7 +98,7 @@ export default function UserDashboard() {
                 {profile?.profileImageUrl ? (
                   <img src={profile.profileImageUrl} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
-                  profile?.username?.substring(0, 2).toUpperCase() || "VB"
+                  profile?.username?.substring(0, 2)?.toUpperCase() || "VB"
                 )}
               </div>
               <Button 

@@ -417,7 +417,7 @@ export default function AdminPanel() {
           <DialogContent className="max-w-2xl bg-secondary border-border p-6 rounded-3xl">
             <DialogHeader>
               <DialogTitle className="text-xl md:text-2xl font-headline tracking-tighter italic uppercase">
-                {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType?.toUpperCase()}
+                {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType?.toUpperCase() || ""}
               </DialogTitle>
               <DialogDescription className="text-xs uppercase tracking-widest text-muted-foreground">As alterações serão aplicadas instantaneamente ao banco de dados.</DialogDescription>
             </DialogHeader>
