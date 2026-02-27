@@ -9,41 +9,26 @@ service cloud.firestore {
      * This ruleset implements a strict user-ownership and role-based authorization model for a 
      * gambling and gaming platform. It balances high security for financial and personal data 
      * with high flexibility for game configuration and event management.
-     * 
-     * DATA STRUCTURE:
-     * 1. User-Scoped Data (/users/{userId}/...): Private data like profiles, transactions, and 
-     *    personal bets are nested under the user's unique ID for path-based security.
-     * 2. Administrative Control (/roles_admin/{uid}): A database-backed role system where the 
-     *    presence of a document grants administrative privileges across the platform.
-     * 3. Public/Shared Data (/customBetEvents, /pokerRooms, etc.): Global configurations and 
-     *    shared game states that are readable by all authenticated users but managed by admins.
-     * 4. Game Sessions: Poker sessions use a shared-access model where a participant list on the 
-     *    document controls access to the session and its subcollections.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
 
-    /** @description Checks if the user is authenticated with a valid UID. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user matches the provided ID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the document exists and the current user is the owner. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
 
-    /** @description Verifies if the authenticated user is registered as an administrator. */
     function isAdmin() {
       return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
 
-    /** @description Checks if the current user is in a list of allowed participant UIDs. */
     function isParticipant(participantList) {
       return isSignedIn() && request.auth.uid in participantList;
     }
@@ -99,16 +84,17 @@ service cloud.firestore {
 
     /**
      * @description Admin role registration.
+     * @allow create Permitir que o admin padrão se auto-registre no primeiro login.
      */
     match /roles_admin/{adminId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
-      allow create, update, delete: if false;
+      allow create: if isOwner(adminId) && request.auth.token.email == "admin@vladbet.com";
+      allow update, delete: if false;
     }
 
     /**
      * @description Custom betting events managed by admins.
-     * @allow (get, list) Agora público para permitir descoberta de mercados sem login.
      */
     match /customBetEvents/{eventId} {
       allow get, list: if true; 
@@ -122,7 +108,6 @@ service cloud.firestore {
 
     /**
      * @description Game configurations for slots.
-     * @allow (get, list) Agora público para exibir jogos disponíveis no lobby.
      */
     match /slotGameConfigurations/{configId} {
       allow get, list: if true;
@@ -131,7 +116,6 @@ service cloud.firestore {
 
     /**
      * @description Poker room definitions.
-     * @allow (get, list) Agora público para permitir visualização do lobby por visitantes.
      */
     match /pokerRooms/{roomId} {
       allow get, list: if true;
