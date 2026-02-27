@@ -200,7 +200,7 @@ export default function AdminPanel() {
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
                   <Table>
-                    <TableHeader><TableRow><TableHead>Evento</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead>Evento</TableHead><TableHead className="text-right">Ações</TableHead></TableHeader>
                     <TableBody>
                       {eventsData?.map((e) => (
                         <TableRow key={e.id}>
@@ -220,18 +220,26 @@ export default function AdminPanel() {
           </TabsContent>
           
           <TabsContent value="rooms">
-            {/* Salas de Poker Content - Similar a Events */}
+            <Card className="bg-secondary/30">
+              <CardHeader className="p-4"><CardTitle className="text-sm uppercase font-bold text-muted-foreground">Poker Rooms</CardTitle></CardHeader>
+              <CardContent className="p-4 text-center text-xs text-muted-foreground italic">Gerencie salas de poker através do lobby.</CardContent>
+            </Card>
           </TabsContent>
           
           <TabsContent value="slots">
-            {/* Slots Content - Similar a Events */}
+             <Card className="bg-secondary/30">
+              <CardHeader className="p-4"><CardTitle className="text-sm uppercase font-bold text-muted-foreground">Configurações de Slots</CardTitle></CardHeader>
+              <CardContent className="p-4 text-center text-xs text-muted-foreground italic">Ajuste probabilidades e jackpots.</CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
 
         <Dialog open={isEditing} onOpenChange={setIsEditing}>
           <DialogContent className="max-w-md bg-secondary border-border">
             <DialogHeader>
-              <DialogTitle className="uppercase italic">{currentData?.id ? 'EDITAR' : 'CRIAR'} {editType?.toString().toUpperCase() || ""}</DialogTitle>
+              <DialogTitle className="uppercase italic">
+                {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType ? editType.toUpperCase() : ""}
+              </DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               {editType === "user" && (

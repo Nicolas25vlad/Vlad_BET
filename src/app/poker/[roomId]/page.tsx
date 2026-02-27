@@ -77,7 +77,7 @@ export default function PokerTable() {
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>
   if (!room || !roomId) return <div className="min-h-screen flex items-center justify-center">Mesa não encontrada.</div>
 
-  const roomIdShort = roomId.substring(0, 4).toUpperCase()
+  const roomIdShort = roomId && roomId.length > 4 ? roomId.substring(0, 4).toUpperCase() : (roomId || "").toUpperCase()
 
   return (
     <div className="min-h-screen bg-background flex flex-col text-foreground overflow-hidden">
@@ -119,7 +119,10 @@ export default function PokerTable() {
                   ))}
                 </div>
               </ScrollArea>
-              <div className="p-2 border-t border-white/5 flex gap-2"><Input placeholder="Chat..." className="h-8 text-xs bg-background/40" value={inputMsg} onChange={(e) => setInputMsg(e.target.value)} /><Button size="icon" className="h-8 w-8" onClick={sendMessage}><Send className="h-3 w-3" /></Button></div>
+              <div className="p-2 border-t border-white/5 flex gap-2">
+                <Input placeholder="Chat..." className="h-8 text-xs bg-background/40" value={inputMsg} onChange={(e) => setInputMsg(e.target.value)} />
+                <Button size="icon" className="h-8 w-8" onClick={sendMessage}><Send className="h-3 w-3" /></Button>
+              </div>
             </Card>
           </div>
         </div>
@@ -129,7 +132,10 @@ export default function PokerTable() {
 }
 
 function PokerCard({ card, large = false }: { card: string, large?: boolean }) {
-  const suit = card[1]; const value = card[0]; const isRed = suit === 'h' || suit === 'd'
+  if (!card) return null;
+  const suit = card[1]; 
+  const value = card[0]; 
+  const isRed = suit === 'h' || suit === 'd'
   const SuitIcon = suit === 's' ? Spade : suit === 'h' ? Heart : suit === 'd' ? Diamond : Club
   return (
     <div className={cn("bg-white rounded-lg flex flex-col items-center justify-between p-1.5 shadow-xl", large ? "w-16 h-24" : "w-10 h-14", isRed ? "text-red-600" : "text-black")}>

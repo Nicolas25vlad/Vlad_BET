@@ -61,8 +61,9 @@ export default function UserDashboard() {
     return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
   }
 
-  const userInitials = (profile?.username || user?.email || "VB").substring(0, 2).toUpperCase()
-  const uidShort = user?.uid?.substring(0, 8) || "..."
+  const nameForInitials = profile?.username || user?.email || "VB"
+  const userInitials = nameForInitials.length >= 2 ? nameForInitials.substring(0, 2).toUpperCase() : nameForInitials.toUpperCase()
+  const uidShort = user?.uid ? user.uid.substring(0, 8) : "..."
 
   return (
     <div className="min-h-screen bg-background">
