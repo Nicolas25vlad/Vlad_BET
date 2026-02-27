@@ -5,71 +5,117 @@ import { Navigation } from "@/components/Navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Spade, Heart, Diamond, Club, Users, MessageSquare, Send } from "lucide-react"
+import { Spade, Heart, Diamond, Club, MessageSquare, Send, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { playAgainstAIPokerBots, type PokerBotInput, type PokerBotOutput } from "@/ai/flows/play-against-ai-poker-bots"
+import { useFirestore, useDoc, useMemoFirebase, useUser } from "@/firebase"
+import { doc } from "firebase/firestore"
+import { useParams } from "next/navigation"
 
-export default function PokerTable({ params }: { params: { roomId: string } }) {
+export default function PokerTable() {
+  const params = useParams()
+  const roomId = params?.roomId as string
+  const db = useFirestore()
+  const { user } = useUser()
+  
   const [pot, setPot] = useState(1200)
-  const [playerHand, setPlayerHand] = useState(["As", "Ks"])
-  const [communityCards, setCommunityCards] = useState(["Th", "Jh", "2d"])
+  const [playerHand] = useState(["As", "Ks"])
+  const [communityCards] = useState(["Th", "Jh", "2d"])
   const [currentTurn, setCurrentTurn] = useState("player")
-  const [botAction, setBotAction] = useState<PokerBotOutput | null>(null)
-  const [messages, setMessages] = useState([
-    { user: "Sistema", text: "Jogo iniciado. Apostas: R$ 10/R$ 20" },
-    { user: "Bot_Agressivo", text: "Boa sorte a todos." },
-  ])
+  const [messages, setMessages] = useState<any[]>([])
   const [inputMsg, setInputMsg] = useState("")
 
-  const handleAction = async (action: string) => {
-    let actionText = action;
-    if (action === "fold") actionText = "Desistiu";
-    if (action === "check") actionText = "Pediu Mesa";
-    if (action === "call") actionText = "Pagou";
-    if (action === "raise") actionText = "Aumentou";
+  // Fetch real room data
+  const roomRef = useMemoFirebase(() => db ? doc(db, "pokerRooms", roomId) : null, [db, roomId])
+  const { data: room, isLoading } = useDoc(roomRef)
 
-    setMessages(prev => [...prev, { user: "Vlad", text: `Eu escolhi: ${actionText}` }])
-    setCurrentTurn("bot")
-    
-    // Trigger AI Bot Logic
-    const botInput: PokerBotInput = {
-      hand: ["Qc", "Qs"],
-      communityCards: communityCards,
-      potSize: pot,
-      currentBet: 40,
-      playerStack: 5000,
-      playersInHand: 2,
-      botPersonality: "aggressive",
-    }
-
-    try {
-      const response = await playAgainstAIPokerBots(botInput)
-      setBotAction(response)
-      
-      let botActionPT = response.action;
-      if (response.action === "fold") botActionPT = "DESISTIR";
-      if (response.action === "check") botActionPT = "MESA";
-      if (response.action === "call") botActionPT = "PAGAR";
-      if (response.action === "raise") botActionPT = "AUMENTAR";
-
-      setMessages(prev => [...prev, { user: "Bot_Agressivo", text: `${botActionPT} - ${response.reasoning}` }])
-      
-      if (response.action === "raise" && response.raiseAmount) {
-        setPot(prev => prev + response.raiseAmount!)
+  useEffect(() => {
+    if (room) {
+      setMessages([
+        { user: "Sistema", text: `Jogo iniciado na mesa: ${room.roomName}. Apostas: R$ ${room.smallBlind}/R$ ${room.bigBlind}` }
+      ])
+      if (room.hasBots) {
+        setMessages(prev => [...prev, { user: "Bot_Agressivo", text: "Boa sorte a todos. Eu não facilito." }])
       }
-    } catch (error) {
-      console.error("AI Error:", error)
-    } finally {
-      setCurrentTurn("player")
+    }
+  }, [room])
+
+  const handleAction = async (action: string) => {
+    if (!room) return
+
+    let actionText = action
+    if (action === "fold") actionText = "Desistiu"
+    if (action === "check") actionText = "Pediu Mesa"
+    if (action === "call") actionText = "Pagou"
+    if (action === "raise") actionText = "Aumentou"
+
+    const playerName = user?.displayName || "Você"
+    setMessages(prev => [...prev, { user: playerName, text: `Eu escolhi: ${actionText}` }])
+
+    // Only trigger AI if room has bots enabled
+    if (room.hasBots) {
+      setCurrentTurn("bot")
+      
+      const botInput: PokerBotInput = {
+        hand: ["Qc", "Qs"],
+        communityCards: communityCards,
+        potSize: pot,
+        currentBet: room.bigBlind * 2,
+        playerStack: 5000,
+        playersInHand: 2,
+        botPersonality: "aggressive",
+      }
+
+      try {
+        const response = await playAgainstAIPokerBots(botInput)
+        
+        let botActionPT = response.action
+        if (response.action === "fold") botActionPT = "DESISTIR"
+        if (response.action === "check") botActionPT = "MESA"
+        if (response.action === "call") botActionPT = "PAGAR"
+        if (response.action === "raise") botActionPT = "AUMENTAR"
+
+        setMessages(prev => [...prev, { user: "Bot_Agressivo", text: `${botActionPT} - ${response.reasoning}` }])
+        
+        if (response.action === "raise" && response.raiseAmount) {
+          setPot(prev => prev + response.raiseAmount!)
+        }
+      } catch (error) {
+        console.error("AI Error:", error)
+      } finally {
+        setCurrentTurn("player")
+      }
+    } else {
+      setMessages(prev => [...prev, { user: "Sistema", text: "Aguardando outros jogadores reais entrarem..." }])
     }
   }
 
   const sendMessage = () => {
     if (!inputMsg.trim()) return
-    setMessages(prev => [...prev, { user: "Vlad", text: inputMsg }])
+    const playerName = user?.displayName || "Você"
+    setMessages(prev => [...prev, { user: playerName, text: inputMsg }])
     setInputMsg("")
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (!room) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto p-20 text-center">
+          <h1 className="text-2xl font-bold">Mesa não encontrada.</h1>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -99,30 +145,41 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
               ))}
             </div>
             <Badge variant="secondary" className="px-4 py-1 text-lg border-primary/50 bg-black/80">
-              Vlad (VOCÊ) - R$ 25.430
+              {user?.displayName || user?.email?.split('@')[0] || "Vlad"} (VOCÊ)
             </Badge>
           </div>
 
-          {/* Bot Seats */}
-          <div className="absolute -top-8 left-1/4 flex flex-col items-center">
-            <Badge variant="outline" className="bg-black/80 text-accent border-accent/40 mb-2">
-              Bot_Agressivo - R$ 4.820
-            </Badge>
-            <div className="flex gap-1">
-              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
-              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
-            </div>
-          </div>
+          {/* Bot Seats - Only show if room has bots */}
+          {room.hasBots && (
+            <>
+              <div className="absolute -top-8 left-1/4 flex flex-col items-center">
+                <Badge variant="outline" className="bg-black/80 text-accent border-accent/40 mb-2">
+                  Bot_Agressivo - R$ 4.820
+                </Badge>
+                <div className="flex gap-1">
+                  <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+                  <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+                </div>
+              </div>
 
-          <div className="absolute top-1/2 -right-8 -translate-y-1/2 flex flex-col items-center">
-            <Badge variant="outline" className="bg-black/80 text-muted-foreground border-border mb-2">
-              Bot_Neutro - R$ 2.100
-            </Badge>
-            <div className="flex gap-1">
-              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
-              <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
-            </div>
-          </div>
+              <div className="absolute top-1/2 -right-8 -translate-y-1/2 flex flex-col items-center">
+                <Badge variant="outline" className="bg-black/80 text-muted-foreground border-border mb-2">
+                  Bot_Neutro - R$ 2.100
+                </Badge>
+                <div className="flex gap-1">
+                  <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+                  <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Empty Seats if no bots */}
+          {!room.hasBots && (
+             <div className="absolute top-1/4 text-muted-foreground text-sm opacity-50 italic">
+               Aguardando jogadores reais...
+             </div>
+          )}
         </div>
 
         {/* Controls and Chat */}
@@ -151,12 +208,12 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
                   onClick={() => handleAction("call")}
                   disabled={currentTurn !== "player"}
                 >
-                  Pagar R$ 40
+                  Pagar R$ {room.bigBlind}
                 </Button>
               </div>
               <div className="flex items-center gap-3 bg-background/50 p-2 rounded-xl border border-border">
                 <span className="text-sm font-medium text-muted-foreground">Aumentar para:</span>
-                <Input type="number" defaultValue={100} className="w-24 h-8 bg-transparent border-none text-right font-bold" />
+                <Input type="number" defaultValue={room.bigBlind * 5} className="w-24 h-8 bg-transparent border-none text-right font-bold" />
                 <Button size="sm" onClick={() => handleAction("raise")} disabled={currentTurn !== "player"}>Confirmar</Button>
               </div>
             </CardContent>
@@ -173,7 +230,8 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
                   <div key={i} className="text-xs">
                     <span className={cn(
                       "font-bold mr-2",
-                      m.user === "Vlad" ? "text-primary" : "text-accent"
+                      m.user === "Sistema" ? "text-muted-foreground" : 
+                      m.user === "Bot_Agressivo" ? "text-accent" : "text-primary"
                     )}>{m.user}:</span>
                     <span className="text-muted-foreground">{m.text}</span>
                   </div>
