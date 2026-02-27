@@ -13,9 +13,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
+import { doc } from "firebase/firestore"
 
 export function Navigation() {
   const pathname = usePathname()
+  const { user } = useUser()
+  const db = useFirestore()
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!db || !user) return null
+    return doc(db, "users", user.uid)
+  }, [db, user])
+
+  const { data: profile } = useDoc(userDocRef)
   
   const navItems = [
     { href: "/", label: "Início", icon: LayoutDashboard },
@@ -53,44 +64,42 @@ export function Navigation() {
         <div className="flex items-center gap-4">
           <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary border border-border">
             <Coins className="h-4 w-4 text-accent" />
-            <span className="text-sm font-bold tabular-nums">R$ 25.430,00</span>
+            <span className="text-sm font-bold tabular-nums">
+              R$ {profile?.mainBalance?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || "0,00"}
+            </span>
           </div>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10 border-2 border-primary/20">
-                  <AvatarImage src="https://picsum.photos/seed/user/100/100" alt="Usuário" />
-                  <AvatarFallback>VB</AvatarFallback>
+                  <AvatarImage src={profile?.profileImageUrl || `https://picsum.photos/seed/${user?.uid}/100/100`} alt="Usuário" />
+                  <AvatarFallback>{profile?.username?.substring(0, 2).toUpperCase() || "VB"}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <div className="flex flex-col space-y-1 p-2">
-                <p className="text-sm font-medium leading-none">Vlad Dracula</p>
-                <p className="text-xs leading-none text-muted-foreground">vlad@vladbet.com</p>
+                <p className="text-sm font-medium leading-none">{profile?.firstName || profile?.username || "Usuário"}</p>
+                <p className="text-xs leading-none text-muted-foreground">{profile?.email || user?.email}</p>
               </div>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/profile" className="cursor-pointer">
-                  <User className="mr-2 h-4 w-4" />
-                  <span>Perfil</span>
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard" className="cursor-pointer">
                   <LayoutDashboard className="mr-2 h-4 w-4" />
                   <span>Painel</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin" className="cursor-pointer">
-                  <Settings className="mr-2 h-4 w-4 text-destructive" />
-                  <span className="text-destructive">Painel Admin</span>
-                </Link>
-              </DropdownMenuItem>
+              {profile?.accessLevel === 'admin' && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin" className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4 text-destructive" />
+                    <span className="text-destructive">Painel Admin</span>
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive">
+              <DropdownMenuItem className="text-destructive" onClick={() => {/* Sign out logic would go here */}}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Sair</span>
               </DropdownMenuItem>
