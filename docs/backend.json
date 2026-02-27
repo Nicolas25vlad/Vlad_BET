@@ -1,0 +1,906 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile and core account information within the Vlad Bet platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique username chosen by the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address, used for communication and account recovery.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "Timestamp when the user registered.",
+          "format": "date-time"
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "description": "Timestamp of the user's last successful login.",
+          "format": "date-time"
+        },
+        "mainBalance": {
+          "type": "number",
+          "description": "Current main balance available for betting and withdrawals."
+        },
+        "bonusBalance": {
+          "type": "number",
+          "description": "Current bonus balance, subject to specific wagering requirements."
+        },
+        "accessLevel": {
+          "type": "string",
+          "description": "Determines user permissions within the system (e.g., 'user', 'admin')."
+        },
+        "isBanned": {
+          "type": "boolean",
+          "description": "Indicates if the user's account is currently banned."
+        },
+        "bannedUntil": {
+          "type": "string",
+          "description": "Date and time until which the user is banned, if applicable.",
+          "format": "date-time"
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the user's profile picture.",
+          "format": "uri"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "User's preferred timezone for displaying localized timestamps."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "registrationDate",
+        "mainBalance",
+        "bonusBalance",
+        "accessLevel",
+        "isBanned"
+      ]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Records all financial operations performed by a user, including deposits, withdrawals, bets, and wins.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Transaction entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who performed this transaction. (Relationship: UserProfile 1:N Transaction)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of financial operation (e.g., 'deposit', 'withdrawal', 'bet', 'win', 'bonus_award', 'bonus_payout')."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The monetary amount of the transaction."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency in which the transaction was made (e.g., 'USD', 'EUR')."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "Timestamp when the transaction occurred.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the transaction (e.g., 'pending', 'completed', 'failed')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description or note about the transaction."
+        },
+        "relatedEntityId": {
+          "type": "string",
+          "description": "Optional reference to another entity related to this transaction (e.g., a UserBet ID for 'bet' or 'win' transactions)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "amount",
+        "currency",
+        "transactionDate",
+        "status"
+      ]
+    },
+    "ActivityLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ActivityLog",
+      "type": "object",
+      "description": "Logs various user activities for auditing and tracking purposes.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ActivityLog entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile associated with this activity. (Relationship: UserProfile 1:N ActivityLog)"
+        },
+        "activityType": {
+          "type": "string",
+          "description": "The type of activity (e.g., 'login', 'logout', 'bet_placed', 'profile_update')."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the activity occurred.",
+          "format": "date-time"
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "IP address from which the activity originated."
+        },
+        "details": {
+          "type": "string",
+          "description": "Additional details about the activity, possibly a JSON string for context."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "activityType",
+        "timestamp",
+        "ipAddress"
+      ]
+    },
+    "CustomBetEvent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CustomBetEvent",
+      "type": "object",
+      "description": "Defines a custom betting event created by an administrator, such as a sports match or a unique challenge.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CustomBetEvent entity."
+        },
+        "adminId": {
+          "type": "string",
+          "description": "Reference to the UserProfile (admin) who created this event. (Relationship: UserProfile 1:N CustomBetEvent)"
+        },
+        "eventName": {
+          "type": "string",
+          "description": "The name of the custom betting event."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the event, including rules or context."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "Timestamp when the event was created.",
+          "format": "date-time"
+        },
+        "eventDate": {
+          "type": "string",
+          "description": "The scheduled date and time for the event to occur or conclude.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the event (e.g., 'active', 'inactive', 'resolved', 'cancelled')."
+        },
+        "resolutionDetails": {
+          "type": "string",
+          "description": "Details about how the event was resolved, if applicable (e.g., 'Team A won')."
+        }
+      },
+      "required": [
+        "id",
+        "adminId",
+        "eventName",
+        "description",
+        "creationDate",
+        "eventDate",
+        "status"
+      ]
+    },
+    "BetOffer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BetOffer",
+      "type": "object",
+      "description": "Represents a specific betting option within a CustomBetEvent, including its dynamically updated odds.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BetOffer entity."
+        },
+        "customBetEventId": {
+          "type": "string",
+          "description": "Reference to the CustomBetEvent this offer belongs to. (Relationship: CustomBetEvent 1:N BetOffer)"
+        },
+        "optionName": {
+          "type": "string",
+          "description": "The name of the betting option (e.g., 'Team A Wins', 'Draw')."
+        },
+        "oddsDecimal": {
+          "type": "number",
+          "description": "The odds for this option in decimal format (e.g., 2.50)."
+        },
+        "oddsFractional": {
+          "type": "string",
+          "description": "The odds for this option in fractional format (e.g., '3/2')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if this bet offer is currently active and available for placing bets."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "Timestamp when the odds or status of this offer was last updated.",
+          "format": "date-time"
+        },
+        "outcome": {
+          "type": "string",
+          "description": "The eventual outcome of this specific offer for the event's resolution (e.g., 'win', 'lose', 'push', 'pending')."
+        }
+      },
+      "required": [
+        "id",
+        "customBetEventId",
+        "optionName",
+        "oddsDecimal",
+        "isActive",
+        "lastUpdated"
+      ]
+    },
+    "UserBet": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserBet",
+      "type": "object",
+      "description": "Records a specific bet placed by a user on a BetOffer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserBet entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who placed the bet. (Relationship: UserProfile 1:N UserBet)"
+        },
+        "betOfferId": {
+          "type": "string",
+          "description": "Reference to the BetOffer on which the bet was placed. (Relationship: BetOffer 1:N UserBet)"
+        },
+        "wagerAmount": {
+          "type": "number",
+          "description": "The amount of money wagered by the user."
+        },
+        "potentialPayout": {
+          "type": "number",
+          "description": "The calculated potential payout if the bet wins, based on odds at the time of placement."
+        },
+        "betDate": {
+          "type": "string",
+          "description": "Timestamp when the bet was placed.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the bet (e.g., 'placed', 'won', 'lost', 'cancelled', 'pending_resolution')."
+        },
+        "actualPayout": {
+          "type": "number",
+          "description": "The actual amount paid out to the user if the bet won, or 0 if lost/cancelled."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "betOfferId",
+        "wagerAmount",
+        "betDate",
+        "status"
+      ]
+    },
+    "SlotGameConfiguration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SlotGameConfiguration",
+      "type": "object",
+      "description": "Stores the configurable parameters, probabilities, and payout structures for a specific slot machine game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SlotGameConfiguration entity."
+        },
+        "gameName": {
+          "type": "string",
+          "description": "The human-readable name of the slot game (e.g., 'Classic Slots')."
+        },
+        "reelCount": {
+          "type": "number",
+          "description": "The number of reels in the slot machine."
+        },
+        "symbolSet": {
+          "type": "array",
+          "description": "A list of unique symbols available on the slot reels (e.g., ['cherry', 'lemon', 'bar']).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "paylineConfigurations": {
+          "type": "string",
+          "description": "A JSON string or similar representation defining the valid payline patterns."
+        },
+        "payoutTable": {
+          "type": "string",
+          "description": "A JSON string or similar representation defining payouts for symbol combinations."
+        },
+        "probabilities": {
+          "type": "string",
+          "description": "A JSON string or similar representation defining the probability distribution of symbols on each reel."
+        },
+        "minBet": {
+          "type": "number",
+          "description": "The minimum allowed bet amount for this game."
+        },
+        "maxBet": {
+          "type": "number",
+          "description": "The maximum allowed bet amount for this game."
+        },
+        "rtpPercentage": {
+          "type": "number",
+          "description": "The theoretical Return to Player (RTP) percentage for this game."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if this slot game configuration is currently active and playable."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "Timestamp when the game configuration was last modified.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "gameName",
+        "reelCount",
+        "symbolSet",
+        "paylineConfigurations",
+        "payoutTable",
+        "probabilities",
+        "minBet",
+        "maxBet",
+        "rtpPercentage",
+        "isActive"
+      ]
+    },
+    "SlotSpin": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SlotSpin",
+      "type": "object",
+      "description": "Records the details of a single spin performed by a user on a slot machine game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SlotSpin entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who initiated the spin. (Relationship: UserProfile 1:N SlotSpin)"
+        },
+        "slotGameConfigurationId": {
+          "type": "string",
+          "description": "Reference to the SlotGameConfiguration used for this spin. (Relationship: SlotGameConfiguration 1:N SlotSpin)"
+        },
+        "spinDate": {
+          "type": "string",
+          "description": "Timestamp when the slot spin occurred.",
+          "format": "date-time"
+        },
+        "betAmount": {
+          "type": "number",
+          "description": "The amount wagered on this spin."
+        },
+        "resultSymbols": {
+          "type": "array",
+          "description": "The final symbols displayed on each reel after the spin (e.g., ['cherry', 'cherry', 'bar']).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isWin": {
+          "type": "boolean",
+          "description": "Indicates whether the spin resulted in a win."
+        },
+        "winAmount": {
+          "type": "number",
+          "description": "The amount won from this spin, if applicable."
+        },
+        "balanceBefore": {
+          "type": "number",
+          "description": "User's main balance immediately before this spin."
+        },
+        "balanceAfter": {
+          "type": "number",
+          "description": "User's main balance immediately after this spin (accounting for bet and win/loss)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "slotGameConfigurationId",
+        "spinDate",
+        "betAmount",
+        "resultSymbols",
+        "isWin",
+        "winAmount",
+        "balanceBefore",
+        "balanceAfter"
+      ]
+    },
+    "PokerRoom": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PokerRoom",
+      "type": "object",
+      "description": "Defines a specific virtual poker room or table where games can be played, including its rules and buy-in limits.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PokerRoom entity."
+        },
+        "roomName": {
+          "type": "string",
+          "description": "The name of the poker room (e.g., 'Texas Hold\\'em - Low Stakes')."
+        },
+        "gameType": {
+          "type": "string",
+          "description": "The type of poker game played in this room (e.g., 'Texas Hold\\'em', 'Omaha')."
+        },
+        "smallBlind": {
+          "type": "number",
+          "description": "The small blind amount for this poker room."
+        },
+        "bigBlind": {
+          "type": "number",
+          "description": "The big blind amount for this poker room."
+        },
+        "minBuyIn": {
+          "type": "number",
+          "description": "The minimum chip amount required to join this room."
+        },
+        "maxBuyIn": {
+          "type": "number",
+          "description": "The maximum chip amount allowed to buy in to this room."
+        },
+        "maxPlayers": {
+          "type": "number",
+          "description": "The maximum number of players allowed in the room."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current operational status of the room (e.g., 'open', 'full', 'closed', 'in_game')."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "Timestamp when the poker room was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "roomName",
+        "gameType",
+        "smallBlind",
+        "bigBlind",
+        "minBuyIn",
+        "maxBuyIn",
+        "maxPlayers",
+        "status",
+        "creationDate"
+      ]
+    },
+    "PokerGameSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PokerGameSession",
+      "type": "object",
+      "description": "Represents a single continuous session of poker played within a PokerRoom, comprising multiple hands.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PokerGameSession entity."
+        },
+        "pokerRoomId": {
+          "type": "string",
+          "description": "Reference to the PokerRoom where this session is taking place. (Relationship: PokerRoom 1:N PokerGameSession)"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Timestamp when the game session started.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Timestamp when the game session ended, if applicable.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the game session (e.g., 'starting', 'in_progress', 'completed', 'cancelled')."
+        },
+        "dealerUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile acting as the dealer, if a human dealer is present. Otherwise, implies system dealer. (Relationship: UserProfile 1:N PokerGameSession)"
+        },
+        "playerIds": {
+          "type": "array",
+          "description": "References to UserProfiles participating in this game session. (Relationship: UserProfile N:N PokerGameSession via PokerPlayerSessionData)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "pokerRoomId",
+        "startDate",
+        "status",
+        "playerIds"
+      ]
+    },
+    "PokerHand": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PokerHand",
+      "type": "object",
+      "description": "Details a single hand played within a PokerGameSession, including its progress and outcome.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PokerHand entity."
+        },
+        "pokerGameSessionId": {
+          "type": "string",
+          "description": "Reference to the PokerGameSession this hand belongs to. (Relationship: PokerGameSession 1:N PokerHand)"
+        },
+        "handNumber": {
+          "type": "number",
+          "description": "The sequential number of the hand within the game session."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Timestamp when the hand started.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Timestamp when the hand concluded, if applicable.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current stage or final status of the hand (e.g., 'pre_flop', 'flop', 'turn', 'river', 'showdown', 'completed', 'folded')."
+        },
+        "potAmount": {
+          "type": "number",
+          "description": "The total amount of chips in the pot at the end of the hand."
+        },
+        "winningPlayerId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who won this hand, if applicable. (Relationship: UserProfile 1:N PokerHand)"
+        },
+        "winningHandDescription": {
+          "type": "string",
+          "description": "Description of the winning hand (e.g., 'Full House', 'Flush')."
+        }
+      },
+      "required": [
+        "id",
+        "pokerGameSessionId",
+        "handNumber",
+        "startDate",
+        "status",
+        "potAmount"
+      ]
+    },
+    "PokerPlayerSessionData": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PokerPlayerSessionData",
+      "type": "object",
+      "description": "Stores player-specific information for a particular PokerGameSession, including starting chips and bot configuration.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PokerPlayerSessionData entity."
+        },
+        "pokerGameSessionId": {
+          "type": "string",
+          "description": "Reference to the PokerGameSession this data is for. (Relationship: PokerGameSession 1:N PokerPlayerSessionData)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile participating in the session. (Relationship: UserProfile 1:N PokerPlayerSessionData)"
+        },
+        "chipsAtStart": {
+          "type": "number",
+          "description": "The amount of chips the player started with in this session."
+        },
+        "chipsAtEnd": {
+          "type": "number",
+          "description": "The amount of chips the player had at the end of the session, if applicable."
+        },
+        "isBot": {
+          "type": "boolean",
+          "description": "Indicates if this player in the session is an AI bot."
+        },
+        "botProfileId": {
+          "type": "string",
+          "description": "Reference to the PokerBotProfile if the player is a bot. (Relationship: PokerBotProfile 1:N PokerPlayerSessionData)"
+        }
+      },
+      "required": [
+        "id",
+        "pokerGameSessionId",
+        "userId",
+        "chipsAtStart",
+        "isBot"
+      ]
+    },
+    "PokerBotProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PokerBotProfile",
+      "type": "object",
+      "description": "Defines the characteristics and strategy parameters for an AI-powered poker bot.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PokerBotProfile entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "A descriptive name for the bot profile (e.g., 'AggroBot', 'ConservativeBot')."
+        },
+        "personalityType": {
+          "type": "string",
+          "description": "The defined personality of the bot (e.g., 'aggressive', 'conservative', 'bluffer', 'balanced')."
+        },
+        "skillLevel": {
+          "type": "string",
+          "description": "The skill level of the bot (e.g., 'beginner', 'intermediate', 'expert')."
+        },
+        "strategyParameters": {
+          "type": "string",
+          "description": "A JSON string or similar representation defining the AI's decision-making logic and parameters."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL to the bot's avatar image.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "personalityType",
+        "skillLevel",
+        "strategyParameters"
+      ]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "Stores chat messages sent within a poker room during a game session.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatMessage entity."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who sent the message. (Relationship: UserProfile 1:N ChatMessage)"
+        },
+        "pokerRoomId": {
+          "type": "string",
+          "description": "Reference to the PokerRoom where the message was sent. (Relationship: PokerRoom 1:N ChatMessage)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the message was sent.",
+          "format": "date-time"
+        },
+        "messageContent": {
+          "type": "string",
+          "description": "The content of the chat message."
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "pokerRoomId",
+        "timestamp",
+        "messageContent"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores individual user profiles. Access is restricted to the owner (`userId` must match `request.auth.uid`) or administrators. This path also implicitly defines the owner for its subcollections."
+        }
+      },
+      {
+        "path": "/users/{userId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Records all financial transactions for a specific user. Only the user (`userId` from path) can read their own transactions. Includes `userId` in path for simple ownership-based authorization."
+        }
+      },
+      {
+        "path": "/users/{userId}/activityLogs/{activityLogId}",
+        "definition": {
+          "entityName": "ActivityLog",
+          "schema": {
+            "$ref": "#/backend/entities/ActivityLog"
+          },
+          "description": "Logs various activities for a specific user. Only the user (`userId` from path) can read their own activity logs. Includes `userId` in path for simple ownership-based authorization."
+        }
+      },
+      {
+        "path": "/users/{userId}/userBets/{userBetId}",
+        "definition": {
+          "entityName": "UserBet",
+          "schema": {
+            "$ref": "#/backend/entities/UserBet"
+          },
+          "description": "Records a specific bet placed by a user. Only the user (`userId` from path) can access their own bets. Includes denormalized `betOfferIsActive` (from `BetOffer.isActive`) and `customEventStatus` (from `CustomBetEvent.status`) for authorization independence and atomic validation of bets against event and offer states."
+        }
+      },
+      {
+        "path": "/users/{userId}/slotSpins/{slotSpinId}",
+        "definition": {
+          "entityName": "SlotSpin",
+          "schema": {
+            "$ref": "#/backend/entities/SlotSpin"
+          },
+          "description": "Records details of a slot spin performed by a user. Only the user (`userId` from path) can read their own spins. Includes `userId` in path for simple ownership-based authorization."
+        }
+      },
+      {
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "AdminRole",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "A collection used for database-backed access control. Document existence signifies an admin role. The `adminId` is the user's UID. Only authenticated users with a matching `adminId` can be recognized as administrators by rules."
+        }
+      },
+      {
+        "path": "/customBetEvents/{eventId}",
+        "definition": {
+          "entityName": "CustomBetEvent",
+          "schema": {
+            "$ref": "#/backend/entities/CustomBetEvent"
+          },
+          "description": "Defines custom betting events. Readable by all authenticated users (especially active ones), but only administrators can create, update, or delete events. The `adminId` field within the document indicates the creator."
+        }
+      },
+      {
+        "path": "/customBetEvents/{eventId}/betOffers/{betOfferId}",
+        "definition": {
+          "entityName": "BetOffer",
+          "schema": {
+            "$ref": "#/backend/entities/BetOffer"
+          },
+          "description": "Represents specific betting options for a `CustomBetEvent`. Readable by all authenticated users (especially active ones), but only administrators can create, update, or delete offers. Includes denormalized `customEventStatus` (from `CustomBetEvent.status`) for authorization independence."
+        }
+      },
+      {
+        "path": "/slotGameConfigurations/{slotGameConfigurationId}",
+        "definition": {
+          "entityName": "SlotGameConfiguration",
+          "schema": {
+            "$ref": "#/backend/entities/SlotGameConfiguration"
+          },
+          "description": "Stores configurations for various slot machine games. Readable by all authenticated users to display available games, but only administrators can create, update, or delete configurations."
+        }
+      },
+      {
+        "path": "/pokerRooms/{roomId}",
+        "definition": {
+          "entityName": "PokerRoom",
+          "schema": {
+            "$ref": "#/backend/entities/PokerRoom"
+          },
+          "description": "Defines virtual poker rooms. Readable by all authenticated users to discover available rooms, but only administrators can create, update, or delete room definitions."
+        }
+      },
+      {
+        "path": "/pokerRooms/{roomId}/sessions/{sessionId}",
+        "definition": {
+          "entityName": "PokerGameSession",
+          "schema": {
+            "$ref": "#/backend/entities/PokerGameSession"
+          },
+          "description": "Represents a single continuous poker game session within a `PokerRoom`. Access is typically restricted to participating `playerIds` (included in the document) or administrators. `playerIds` serves as the membership map for authorization of session participants and its subcollections."
+        }
+      },
+      {
+        "path": "/pokerRooms/{roomId}/sessions/{sessionId}/playerSessionData/{playerSessionDataId}",
+        "definition": {
+          "entityName": "PokerPlayerSessionData",
+          "schema": {
+            "$ref": "#/backend/entities/PokerPlayerSessionData"
+          },
+          "description": "Stores player-specific information for a `PokerGameSession`. Access is restricted to the specific player (`userId` in document) or administrators, or other players in the same session. Includes denormalized `sessionPlayerUids` (from `PokerGameSession.playerIds`) for authorization independence."
+        }
+      },
+      {
+        "path": "/pokerRooms/{roomId}/sessions/{sessionId}/pokerHands/{pokerHandId}",
+        "definition": {
+          "entityName": "PokerHand",
+          "schema": {
+            "$ref": "#/backend/entities/PokerHand"
+          },
+          "description": "Details a single hand played within a `PokerGameSession`. Access is restricted to participating players in the session or administrators. Includes denormalized `sessionPlayerUids` (from `PokerGameSession.playerIds`) for authorization independence."
+        }
+      },
+      {
+        "path": "/pokerRooms/{roomId}/sessions/{sessionId}/chatMessages/{chatMessageId}",
+        "definition": {
+          "entityName": "ChatMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ChatMessage"
+          },
+          "description": "Stores chat messages sent within a `PokerGameSession`. Access is restricted to participating players in the session or administrators. Includes denormalized `sessionPlayerUids` (from `PokerGameSession.playerIds`) for authorization independence."
+        }
+      },
+      {
+        "path": "/pokerBotProfiles/{botProfileId}",
+        "definition": {
+          "entityName": "PokerBotProfile",
+          "schema": {
+            "$ref": "#/backend/entities/PokerBotProfile"
+          },
+          "description": "Defines characteristics and strategy parameters for AI poker bots. Readable by administrators and the system for bot instantiation, not directly by end-users."
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and Access Modeling to ensure security, scalability, and debuggability. \n\n**Authorization Independence via Denormalization (Strategy A):**\nThis design meticulously avoids `get()` calls in Firestore Security Rules by denormalizing critical authorization context directly into the documents where it's needed. \n- **Bet Offers:** Each `BetOffer` document will include a `customEventStatus` field, copied from its parent `CustomBetEvent`'s `status`. This allows rules to verify event validity without querying the parent `CustomBetEvent` document.\n- **User Bets:** Each `UserBet` document will denormalize both the `betOfferIsActive` status (from `BetOffer.isActive`) and the `customEventStatus` (from `CustomBetEvent.status`). This is crucial for atomically validating a bet against the current state of its offer and event at the time of placement, and for resolving bets without relying on live lookups of parent documents.\n- **Poker Session-related Data (PokerPlayerSessionData, PokerHand, ChatMessage):** Documents within a specific `PokerGameSession`'s subcollections (e.g., `/pokerRooms/{roomId}/sessions/{sessionId}/playerSessionData/{playerSessionDataId}`) will include a `sessionPlayerUids` array, denormalized from the parent `PokerGameSession`'s `playerIds`. This ensures that authorization to read or write these session-specific documents can be checked directly against the document's own data, making rules robust and independent of parent document state during evaluation.\n\n**Structural Segregation (Strategy B) and Queryable Authorization Patterns (QAPs):**\n- **User-Owned Data:** All user-private data like `UserProfile`, `Transaction`, `ActivityLog`, `UserBet`, and `SlotSpin` are stored under `/users/{userId}/...` paths. This path-based ownership naturally aligns with `request.auth.uid == userId` for simple, efficient, and QAP-compliant security rules, as queries implicitly filter by the authenticated user's ID.\n- **Admin Roles:** A dedicated `/roles_admin/{uid}` collection is used for DBAC. Admin status is determined by the *existence* of a document with the user's UID, allowing for simple `exists()` checks in rules that are QAP-compliant for admin operations.\n- **Publicly Readable/Admin Managed Data:** `CustomBetEvent`, `SlotGameConfiguration`, and `PokerRoom` entities are stored in top-level collections (e.g., `/customBetEvents/{eventId}`). This allows all authenticated users to read available (e.g., 'active', 'open') entities, while only administrators (verified via `/roles_admin/{uid}`) can create or modify them. This segregation ensures a homogeneous security posture within these collections, simplifying rules and supporting QAPs for listing active items.\n- **Hierarchical Game Data:** `BetOffer` is a subcollection of `CustomBetEvent`, and Poker session details (`PokerGameSession`, `PokerPlayerSessionData`, `PokerHand`, `ChatMessage`) are deeply nested under `/pokerRooms/{roomId}/sessions/{sessionId}/...`. This hierarchy provides clear data ownership and context, while the denormalization strategy ensures authorization independence even for nested data.\n\nThis structure ensures clear ownership, reduces rule complexity by moving authorization logic to data structure, and fully supports QAPs for efficient and secure data retrieval."
+  }
+}

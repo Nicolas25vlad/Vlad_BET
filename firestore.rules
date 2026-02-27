@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * VLAD BET SECURITY RULES - PROTOTYPING MODE
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a strict user-ownership and role-based authorization model for a 
+     * gambling and gaming platform. It balances high security for financial and personal data 
+     * with high flexibility for game configuration and event management.
+     * 
+     * DATA STRUCTURE:
+     * 1. User-Scoped Data (/users/{userId}/...): Private data like profiles, transactions, and 
+     *    personal bets are nested under the user's unique ID for path-based security.
+     * 2. Administrative Control (/roles_admin/{uid}): A database-backed role system where the 
+     *    presence of a document grants administrative privileges across the platform.
+     * 3. Public/Shared Data (/customBetEvents, /pokerRooms, etc.): Global configurations and 
+     *    shared game states that are readable by all authenticated users but managed by admins.
+     * 4. Game Sessions: Poker sessions use a shared-access model where a participant list on the 
+     *    document controls access to the session and its subcollections.
+     * 
+     * KEY SECURITY DECISIONS:
+     * - Denormalization: Critical fields (like 'userId' or participant lists) are required on 
+     *   documents to ensure authorization can be performed without costly cross-document lookups.
+     * - Admin Override: Users in the 'roles_admin' collection have broad read access for support
+     *   and moderation, while writes are restricted to system configurations and events.
+     * - Immutability: Critical relational links (like the userId on a transaction) are forced
+     *   to be immutable after creation to prevent data hijacking.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /** @description Checks if the user is authenticated with a valid UID. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks if the document exists and the current user is the owner. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** @description Verifies if the authenticated user is registered as an administrator. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** @description Checks if the current user is in a list of allowed participant UIDs. */
+    function isParticipant(participantList) {
+      return isSignedIn() && request.auth.uid in participantList;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for user profiles. Only the user or an admin can access.
+     * @path /users/{userId}
+     * @allow (get) if user is owner or admin.
+     * @deny (create) if path userId does not match request.auth.uid.
+     * @principle Ownership and Self-Creation.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == userId;
+      allow delete: if false; // Profiles are permanent for audit in prototype
+    }
+
+    /**
+     * @description Personal financial records. Restricted to the specific user.
+     * @path /users/{userId}/transactions/{transactionId}
+     * @allow (list) if owner is listing their own history.
+     * @deny (update) Writes are strictly forbidden after creation (immutable ledger).
+     * @principle Strict ownership and immutable transaction history.
+     */
+    match /users/{userId}/transactions/{transactionId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update, delete: if false;
+    }
+
+    /**
+     * @description Audit logs for user activity. Restricted to the user.
+     * @path /users/{userId}/activityLogs/{logId}
+     * @allow (get) user viewing their own logs.
+     * @deny (delete) users cannot hide their activity logs.
+     * @principle Path-based ownership for auditing.
+     */
+    match /users/{userId}/activityLogs/{logId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update, delete: if false;
+    }
+
+    /**
+     * @description Records of bets placed by users.
+     * @path /users/{userId}/userBets/{betId}
+     * @allow (create) if the user is the owner and provides their ID.
+     * @deny (update) once placed, a bet cannot be altered by the user.
+     * @principle Owner-only access with immutability.
+     */
+    match /users/{userId}/userBets/{betId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isAdmin(); // Only system/admin can update status (won/lost)
+      allow delete: if false;
+    }
+
+    /**
+     * @description Individual slot machine results.
+     * @path /users/{userId}/slotSpins/{spinId}
+     * @allow (get) owner or admin.
+     * @deny (write) any update or deletion.
+     * @principle Path-based ownership.
+     */
+    match /users/{userId}/slotSpins/{spinId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update, delete: if false;
+    }
+
+    /**
+     * @description Admin role registration.
+     * @path /roles_admin/{adminId}
+     * @allow (get) if signed in.
+     * @deny (write) users cannot make themselves admins.
+     * @principle Secure role-based access control.
+     */
+    match /roles_admin/{adminId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create, update, delete: if false; // Managed via Firebase Console or special script
+    }
+
+    /**
+     * @description Custom betting events managed by admins.
+     * @path /customBetEvents/{eventId}
+     * @allow (get, list) public to all signed-in users.
+     * @deny (write) any user who is not an admin.
+     * @principle Public read with admin-only writes.
+     */
+    match /customBetEvents/{eventId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      /** @description Sub-offers for betting events. Inherits logic. */
+      match /betOffers/{offerId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    /**
+     * @description Game configurations for slots.
+     * @path /slotGameConfigurations/{configId}
+     * @allow (list) for game selection menu.
+     * @deny (write) non-admin users.
+     * @principle Global configuration management.
+     */
+    match /slotGameConfigurations/{configId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Poker room definitions.
+     * @path /pokerRooms/{roomId}
+     * @allow (get) all authenticated users.
+     * @deny (write) all non-admin users.
+     * @principle Discovery for all, management for admins.
+     */
+    match /pokerRooms/{roomId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Active poker sessions. Access controlled by participant list.
+       * @path /pokerRooms/{roomId}/sessions/{sessionId}
+       * @allow (get) if user is in playerIds list or admin.
+       * @deny (update) if user is not in playerIds or admin.
+       * @principle Shared access (Closed Collaborators).
+       */
+      match /sessions/{sessionId} {
+        allow get: if isParticipant(resource.data.playerIds) || isAdmin();
+        allow list: if isSignedIn(); // Allow listing open sessions
+        allow create: if isAdmin() || isSignedIn(); // System or players can initiate
+        allow update: if isParticipant(resource.data.playerIds) || isAdmin();
+        allow delete: if isAdmin();
+
+        /** @description Player data, hands, and chat inherit session participant logic. */
+        match /playerSessionData/{dataId} {
+          allow get, list, create, update, delete: if isParticipant(get(/databases/$(database)/documents/pokerRooms/$(roomId)/sessions/$(sessionId)).data.playerIds) || isAdmin();
+        }
+        match /pokerHands/{handId} {
+          allow get, list, create, update, delete: if isParticipant(get(/databases/$(database)/documents/pokerRooms/$(roomId)/sessions/$(sessionId)).data.playerIds) || isAdmin();
+        }
+        match /chatMessages/{chatId} {
+          allow get, list, create, update, delete: if isParticipant(get(/databases/$(database)/documents/pokerRooms/$(roomId)/sessions/$(sessionId)).data.playerIds) || isAdmin();
+        }
+      }
+    }
+
+    /**
+     * @description Profiles for AI bots. Internal system data.
+     * @path /pokerBotProfiles/{botId}
+     * @allow (get) only for admins (or system).
+     * @deny (all) regular users.
+     * @principle Restricted system-level entities.
+     */
+    match /pokerBotProfiles/{botId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
