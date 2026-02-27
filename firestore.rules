@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ACESSO TOTAL: Permitir leitura e escrita em todos os documentos por qualquer pessoa.
-    // Útil para desenvolvimento e reset total do banco de dados.
+    // Útil para desenvolvimento e reset total do banco de dados conforme solicitado.
     match /{document=**} {
       allow read, write: if true;
     }

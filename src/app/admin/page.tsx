@@ -18,8 +18,7 @@ import {
   Loader2, Trash2, Save, Bomb, MessageCircle 
 } from "lucide-react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, writeBatch, setDoc, getDocs, query, orderBy, limit } from "firebase/firestore"
-import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates"
+import { collection, doc, writeBatch, setDoc, getDocs, query, orderBy, limit, deleteDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { format, isValid } from "date-fns"
 
@@ -83,8 +82,19 @@ export default function AdminPanel() {
     if (type === "chat") col = "globalChat"
 
     const docRef = doc(db, col, id)
-    deleteDocumentNonBlocking(docRef)
-    toast({ title: "Ação Iniciada", description: "Solicitação de exclusão enviada." })
+    
+    // Deleção direta e imediata conforme regras de segurança liberadas
+    deleteDoc(docRef)
+      .then(() => {
+        toast({ title: "Excluído", description: "O item foi removido com sucesso." })
+      })
+      .catch((err) => {
+        toast({ 
+          title: "Erro na exclusão", 
+          description: "Não foi possível deletar. Verifique o console ou as regras.",
+          variant: "destructive" 
+        })
+      })
   }
 
   const wipeAllData = async () => {
@@ -109,7 +119,6 @@ export default function AdminPanel() {
       }
       toast({ title: "Nuke Concluído", description: "O banco de dados foi resetado com sucesso." })
     } catch (e) {
-      console.error(e)
       toast({ title: "Erro no Nuke", description: "Ocorreu uma falha ao tentar limpar os dados.", variant: "destructive" })
     } finally {
       setIsSeeding(false)
