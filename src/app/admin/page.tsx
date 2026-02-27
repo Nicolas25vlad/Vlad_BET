@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { 
@@ -56,7 +57,10 @@ export default function AdminPanel() {
   const handleSave = () => {
     if (!db || !editType) return
 
-    const collectionName = editType === "event" ? "customBetEvents" : "users"
+    let collectionName = "users"
+    if (editType === "event") collectionName = "customBetEvents"
+    if (editType === "chat") collectionName = "globalChat"
+
     const docId = currentData?.id ? String(currentData.id) : undefined
     const docRef = docId ? doc(db, collectionName, docId) : doc(collection(db, collectionName))
 
@@ -71,6 +75,9 @@ export default function AdminPanel() {
         toast({ title: "Sucesso", description: "Dados salvos com sucesso." })
         setIsEditing(false)
       })
+      .catch((err) => {
+        toast({ title: "Erro", description: "Falha ao salvar dados.", variant: "destructive" })
+      })
   }
 
   const handleDelete = (type: string, id: string) => {
@@ -83,7 +90,6 @@ export default function AdminPanel() {
 
     const docRef = doc(db, col, id)
     
-    // Deleção direta e imediata conforme regras de segurança liberadas
     deleteDoc(docRef)
       .then(() => {
         toast({ title: "Excluído", description: "O item foi removido com sucesso." })
@@ -103,7 +109,7 @@ export default function AdminPanel() {
     
     setIsSeeding(true)
     try {
-      const cols = ["globalChat", "directMessages", "customBetEvents", "pokerRooms", "slotGameConfigurations", "users", "roles_admin"]
+      const cols = ["globalChat", "directMessages", "customBetEvents", "pokerRooms", "slotGameConfigurations", "users"]
       for (const colName of cols) {
         const snapshot = await getDocs(query(collection(db, colName)))
         if (snapshot.empty) continue;
@@ -112,7 +118,6 @@ export default function AdminPanel() {
         snapshot.docs.forEach((doc) => {
           // Mantém apenas o seu usuário para você não perder o acesso ao painel
           if (colName === "users" && doc.id === user.uid) return
-          if (colName === "roles_admin" && doc.id === user.uid) return
           batch.delete(doc.ref)
         })
         await batch.commit()
@@ -225,12 +230,13 @@ export default function AdminPanel() {
                         {loadingChat ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                           chatData?.map((m) => (
                           <TableRow key={m.id}>
-                            <TableCell className="font-bold text-xs">{m.userName || "BOT"}</TableCell>
+                            <TableCell className="font-bold text-xs">{m.userName || "SISTEMA"}</TableCell>
                             <TableCell className="max-w-[300px] truncate text-xs italic">"{m.text}"</TableCell>
                             <TableCell className="text-[10px] text-muted-foreground">
                               {safeFormatDate(m.timestamp)}
                             </TableCell>
                             <TableCell className="text-right flex justify-end gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => handleOpenEdit("chat", m)}><Pencil className="h-4 w-4 text-primary" /></Button>
                               <Button size="icon" variant="ghost" onClick={() => handleDelete("chat", m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                             </TableCell>
                           </TableRow>
@@ -259,8 +265,8 @@ export default function AdminPanel() {
                         <TableRow key={e.id}>
                           <TableCell className="text-sm font-bold">{e.eventName || "Sem nome"}</TableCell>
                           <TableCell className="text-right flex justify-end gap-1">
-                            <Button size="icon" variant="ghost" onClick={() => handleOpenEdit("event", e)}><Pencil className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="ghost" onClick={() => handleDelete("event", e.id)}><Trash2 className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => handleOpenEdit("event", e)}><Pencil className="h-4 w-4 text-primary" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => handleDelete("event", e.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -291,6 +297,12 @@ export default function AdminPanel() {
                 <div className="grid gap-2">
                   <Label>Nome do Evento</Label>
                   <Input value={currentData?.eventName || ""} onChange={(e) => setCurrentData({...currentData, eventName: e.target.value})} />
+                </div>
+              )}
+              {editType === "chat" && (
+                <div className="grid gap-2">
+                  <Label>Texto da Mensagem</Label>
+                  <Textarea value={currentData?.text || ""} onChange={(e) => setCurrentData({...currentData, text: e.target.value})} />
                 </div>
               )}
             </div>
