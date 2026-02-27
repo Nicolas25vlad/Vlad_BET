@@ -1,210 +1,174 @@
+"use client"
+
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Spade, Gamepad2, Trophy, ArrowRight, TrendingUp, Users, Zap } from "lucide-react"
+import { Spade, Gamepad2, Trophy, ArrowRight, TrendingUp, Users, Zap, Star } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { cn } from "@/lib/utils"
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
+import { doc } from "firebase/firestore"
 
 export default function Home() {
+  const { user } = useUser()
+  const db = useFirestore()
+  
+  const userDocRef = useMemoFirebase(() => {
+    if (!db || !user) return null
+    return doc(db, "users", user.uid)
+  }, [db, user])
+
+  const { data: profile } = useDoc(userDocRef)
+
   const featuredGames = [
     {
       id: "poker",
-      title: "Sala de Poker Real",
-      description: "Participe de mesas de Texas Hold'em de apostas altas com jogadores reais e bots de IA.",
+      title: "Texas Hold'em",
+      description: "Mesas exclusivas com crupiês de IA e oponentes reais em todo o mundo.",
       icon: Spade,
-      image: "https://picsum.photos/seed/pokerhero/600/400",
+      image: "https://picsum.photos/seed/pokerhero/800/600",
       stats: "42 Mesas Ativas",
       href: "/poker",
-      accent: "from-primary/20 to-primary/5"
+      color: "text-primary",
+      bg: "bg-primary/10"
     },
     {
       id: "slots",
-      title: "Slots Fortuna Neon",
-      description: "Slots clássicos de 3 cilindros com multiplicadores modernos e mega jackpots.",
+      title: "Slots Neon",
+      description: "Jackpots progressivos e multiplicadores que podem mudar sua sorte instantaneamente.",
       icon: Gamepad2,
-      image: "https://picsum.photos/seed/slotshero/600/400",
-      stats: "Jackpot de R$ 1,2M",
+      image: "https://picsum.photos/seed/slotshero/800/600",
+      stats: "Jackpot R$ 1.2M",
       href: "/slots",
-      accent: "from-accent/20 to-accent/5"
+      color: "text-accent",
+      bg: "bg-accent/10"
     },
     {
       id: "bets",
-      title: "Apostas em Eventos",
-      description: "Apostas personalizadas com odds atualizadas dinamicamente para eventos mundiais.",
+      title: "Mercado Live",
+      description: "Aposte em eventos globais com as melhores odds dinâmicas do mercado.",
       icon: Trophy,
-      image: "https://picsum.photos/seed/bettinghero/600/400",
-      stats: "89 Eventos Abertos",
+      image: "https://picsum.photos/seed/bettinghero/800/600",
+      stats: "89 Eventos",
       href: "/bets",
-      accent: "from-blue-500/20 to-blue-500/5"
+      color: "text-yellow-500",
+      bg: "bg-yellow-500/10"
     }
   ]
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <Navigation />
       
-      <main className="container mx-auto px-4 py-8">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden rounded-3xl bg-secondary p-8 mb-12 border border-border shadow-2xl">
-          <div className="relative z-10 max-w-2xl">
-            <Badge className="mb-4 bg-primary/20 text-primary border-primary/30 hover:bg-primary/30">
-              Bem-vindo de volta, Vlad
+      <main className="container mx-auto px-4 py-8 lg:py-16">
+        {/* Hero Section Revitalizada */}
+        <section className="relative overflow-hidden rounded-[2.5rem] bg-secondary/30 p-8 lg:p-16 mb-16 border border-white/5 shadow-2xl">
+          <div className="relative z-10 max-w-2xl text-center lg:text-left">
+            <Badge className="mb-6 bg-primary/20 text-primary border-primary/30 py-1.5 px-4 rounded-full animate-pulse">
+              <Star className="h-3 w-3 mr-2 fill-primary" /> Vlad Bet VIP Experience
             </Badge>
-            <h1 className="text-4xl md:text-6xl font-bold font-headline mb-6 leading-tight">
-              Altas Apostas, <br />
-              <span className="text-primary">Emoções Sem Fim.</span>
+            <h1 className="text-5xl md:text-7xl font-black font-headline mb-8 leading-[1.1] tracking-tighter italic">
+              O LUXO DAS <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-accent to-primary animate-gradient">ALTAS APOSTAS</span>
             </h1>
-            <p className="text-lg text-muted-foreground mb-8">
-              Experimente a melhor plataforma de apostas. De poker em tempo real com mestres da IA 
-              até nossos slots de neon exclusivos e apostas em eventos personalizados.
+            <p className="text-lg md:text-xl text-muted-foreground mb-10 leading-relaxed max-w-xl mx-auto lg:mx-0">
+              Entre no cassino mais exclusivo da web. De poker com IA avançada 
+              a slots neon e apostas em tempo real. Sua sorte começa aqui.
             </p>
-            <div className="flex flex-wrap gap-4">
-              <Button size="lg" className="bg-primary hover:bg-primary/90 rounded-full px-8">
-                Depositar Agora
+            <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4">
+              <Button size="lg" className="bg-primary hover:bg-primary/90 rounded-2xl h-14 px-10 text-lg font-black tracking-tight shadow-xl shadow-primary/20">
+                COMEÇAR AGORA
               </Button>
-              <Button size="lg" variant="outline" className="rounded-full px-8">
-                Ver Histórico
+              <Button size="lg" variant="outline" className="rounded-2xl h-14 px-10 border-white/10 hover:bg-white/5 text-lg font-bold">
+                VER MERCADOS
               </Button>
             </div>
           </div>
           
-          <div className="absolute top-0 right-0 w-1/2 h-full hidden lg:block">
-            <div className="absolute inset-0 bg-gradient-to-l from-secondary via-transparent to-transparent z-10" />
+          <div className="absolute top-0 right-0 w-3/5 h-full hidden lg:block select-none pointer-events-none">
+            <div className="absolute inset-0 bg-gradient-to-l from-background via-transparent to-transparent z-10" />
             <Image 
-              src="https://picsum.photos/seed/hero/800/600" 
-              alt="Atmosfera de Cassino"
+              src="https://picsum.photos/seed/casino/1200/800" 
+              alt="Casino Ambiance"
               fill
-              className="object-cover opacity-50"
+              className="object-cover opacity-30 scale-110 blur-[1px]"
             />
           </div>
         </section>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <Card className="bg-secondary/50 border-border">
-            <CardContent className="pt-6 flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                <TrendingUp className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Lucro Mensal</p>
-                <p className="text-2xl font-bold">+R$ 4.230,40</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-secondary/50 border-border">
-            <CardContent className="pt-6 flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-accent/10 text-accent">
-                <Users className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Jogadores Online</p>
-                <p className="text-2xl font-bold">12.402</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-secondary/50 border-border">
-            <CardContent className="pt-6 flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-yellow-500/10 text-yellow-500">
-                <Zap className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Multiplicador de Bônus</p>
-                <p className="text-2xl font-bold">x1.5 Ativo</p>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Stats Grid Consistente */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+          {[
+            { icon: TrendingUp, label: "Volume de Prêmios", val: "+R$ 4.2M", color: "text-primary" },
+            { icon: Users, label: "Usuários Ativos", val: "12,402", color: "text-accent" },
+            { icon: Zap, label: "Saques Rápidos", val: "Instantâneo", color: "text-yellow-500" }
+          ].map((stat, i) => (
+            <Card key={i} className="glass-card group hover:border-primary/30 transition-all duration-300">
+              <CardContent className="pt-8 pb-8 flex items-center gap-6">
+                <div className={cn("p-4 rounded-2xl bg-white/5 transition-colors group-hover:bg-primary/10", stat.color)}>
+                  <stat.icon className="h-8 w-8" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground font-black uppercase tracking-[0.2em]">{stat.label}</p>
+                  <p className="text-3xl font-black tabular-nums tracking-tighter">{stat.val}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
-        {/* Featured Games */}
-        <section className="mb-12">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl font-bold font-headline">Experiências em Destaque</h2>
-            <Button variant="link" className="text-primary p-0">
-              Explorar Tudo <ArrowRight className="ml-2 h-4 w-4" />
+        {/* Game Showcase */}
+        <section className="mb-20">
+          <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-4">
+            <div className="text-center md:text-left">
+              <h2 className="text-4xl font-black font-headline tracking-tighter italic">EXPERIÊNCIAS <span className="text-primary">PREMIUM</span></h2>
+              <p className="text-muted-foreground mt-2">Os melhores jogos do mundo ao seu alcance.</p>
+            </div>
+            <Button variant="link" className="text-primary font-black uppercase tracking-widest text-xs group" asChild>
+              <Link href="/poker">Explorar tudo <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
             </Button>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {featuredGames.map((game) => (
-              <Link key={game.id} href={game.href}>
-                <Card className={cn(
-                  "group h-full overflow-hidden border-border transition-all hover:scale-[1.02] hover:shadow-2xl hover:border-primary/50",
-                  game.id === 'poker' ? 'bg-gradient-to-br from-primary/5 to-transparent' : 
-                  game.id === 'slots' ? 'bg-gradient-to-br from-accent/5 to-transparent' : 
-                  'bg-gradient-to-br from-blue-500/5 to-transparent'
-                )}>
-                  <div className="relative h-48 w-full overflow-hidden">
+              <Link key={game.id} href={game.href} className="group h-full">
+                <Card className="h-full overflow-hidden glass-card transition-all duration-500 group-hover:-translate-y-4 group-hover:shadow-[0_20px_60px_rgba(0,0,0,0.6)] group-hover:border-primary/40 rounded-3xl border-white/5">
+                  <div className="relative h-60 w-full overflow-hidden">
                     <Image 
                       src={game.image} 
                       alt={game.title}
                       fill
-                      className="object-cover transition-transform group-hover:scale-110"
+                      className="object-cover transition-transform duration-700 group-hover:scale-125 group-hover:rotate-2"
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60" />
                     <div className="absolute top-4 left-4">
-                      <Badge variant="secondary" className="backdrop-blur-md bg-black/50 text-white border-white/10">
+                      <Badge className="bg-black/60 backdrop-blur-md text-white border-white/10 text-[10px] font-black uppercase tracking-widest">
                         {game.stats}
                       </Badge>
                     </div>
                   </div>
-                  <CardHeader>
-                    <div className="flex items-center gap-3 mb-2">
-                      <game.icon className={cn(
-                        "h-5 w-5",
-                        game.id === 'poker' ? 'text-primary' : 
-                        game.id === 'slots' ? 'text-accent' : 
-                        'text-blue-500'
-                      )} />
-                      <CardTitle className="text-xl">{game.title}</CardTitle>
+                  <CardHeader className="pt-6">
+                    <div className="flex items-center gap-4 mb-3">
+                      <div className={cn("p-2 rounded-xl", game.bg)}>
+                        <game.icon className={cn("h-6 w-6", game.color)} />
+                      </div>
+                      <CardTitle className="text-2xl font-black italic tracking-tighter uppercase">{game.title}</CardTitle>
                     </div>
-                    <CardDescription className="text-muted-foreground line-clamp-2">
+                    <CardDescription className="text-muted-foreground leading-relaxed text-sm">
                       {game.description}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <Button variant="secondary" className="w-full group-hover:bg-primary group-hover:text-white transition-colors">
-                      Jogar Agora
+                  <CardContent className="pb-8">
+                    <Button variant="secondary" className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-xs group-hover:bg-primary group-hover:text-white transition-all">
+                      JOGAR AGORA
                     </Button>
                   </CardContent>
                 </Card>
               </Link>
             ))}
           </div>
-        </section>
-
-        {/* Activity Log Preview */}
-        <section>
-          <Card className="bg-secondary/30 border-border">
-            <CardHeader>
-              <CardTitle className="text-xl flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-primary" />
-                Vitórias Recentes
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/50">
-                    <div className="flex items-center gap-4">
-                      <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center font-bold text-primary">
-                        {String.fromCharCode(65 + i)}
-                      </div>
-                      <div>
-                        <p className="font-medium">Usuário_{i * 123}</p>
-                        <p className="text-xs text-muted-foreground">Slots Fortuna Neon</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-green-500">+R$ 1.240,00</p>
-                      <p className="text-[10px] text-muted-foreground">há 2 min</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
         </section>
       </main>
     </div>
