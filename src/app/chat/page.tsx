@@ -22,17 +22,17 @@ export default function GlobalChat() {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // Fetch user profile for name and photo in chat
-  const userDocRef = useMemoFirebase(() => user ? doc(db, "users", user.uid) : null, [db, user])
+  const userDocRef = useMemoFirebase(() => (user && db) ? doc(db, "users", user.uid) : null, [db, user])
   const { data: profile } = useDoc(userDocRef)
 
   const chatQuery = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !user) return null
     return query(
       collection(db, "globalChat"),
       orderBy("timestamp", "asc"),
       limit(100)
     )
-  }, [db])
+  }, [db, user])
 
   const { data: messages, isLoading } = useCollection(chatQuery)
 
@@ -76,7 +76,17 @@ export default function GlobalChat() {
         <Card className="flex-1 flex flex-col bg-secondary/20 border-border overflow-hidden rounded-3xl shadow-2xl">
           <CardContent className="flex-1 p-0 overflow-hidden">
             <ScrollArea className="h-[calc(100vh-350px)] p-6">
-              {isLoading ? (
+              {!user ? (
+                <div className="flex flex-col items-center justify-center h-full text-center space-y-4 opacity-60">
+                  <div className="p-4 bg-secondary rounded-full">
+                    <MessageCircle className="h-10 w-10 text-muted-foreground" />
+                  </div>
+                  <div className="max-w-xs">
+                    <p className="text-sm font-bold uppercase tracking-widest mb-1">Área Restrita</p>
+                    <p className="text-xs text-muted-foreground">O chat é exclusivo para membros da Vlad Bet. Faça login para ver o histórico e participar.</p>
+                  </div>
+                </div>
+              ) : isLoading ? (
                 <div className="flex justify-center items-center h-full">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>

@@ -23,8 +23,8 @@ export default function DirectMessages() {
   const [userSearch, setUserSearch] = useState("")
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Fetch all users for the list
-  const usersQuery = useMemoFirebase(() => db ? collection(db, "users") : null, [db])
+  // Fetch all users for the list - only if logged in
+  const usersQuery = useMemoFirebase(() => (db && user) ? collection(db, "users") : null, [db, user])
   const { data: allUsers } = useCollection(usersQuery)
 
   const filteredUsers = allUsers?.filter(u => 
@@ -95,32 +95,44 @@ export default function DirectMessages() {
           </CardHeader>
           <ScrollArea className="flex-1">
             <div className="p-2 space-y-1">
-              {filteredUsers?.map((u) => (
-                <button
-                  key={u.id}
-                  onClick={() => setSelectedUserId(u.id)}
-                  className={cn(
-                    "w-full flex items-center gap-3 p-3 rounded-2xl transition-all hover:bg-white/5 text-left",
-                    selectedUserId === u.id && "bg-primary/10 border border-primary/20"
-                  )}
-                >
-                  <Avatar className="h-10 w-10 border border-white/10">
-                    <AvatarImage src={u.profileImageUrl} />
-                    <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 overflow-hidden">
-                    <p className="text-sm font-bold truncate">{u.firstName || u.username}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">{u.isBanned ? "Banido" : "Ativo"}</p>
-                  </div>
-                </button>
-              ))}
+              {!user ? (
+                <p className="p-4 text-center text-xs text-muted-foreground italic">Faça login para ver contatos.</p>
+              ) : (
+                filteredUsers?.map((u) => (
+                  <button
+                    key={u.id}
+                    onClick={() => setSelectedUserId(u.id)}
+                    className={cn(
+                      "w-full flex items-center gap-3 p-3 rounded-2xl transition-all hover:bg-white/5 text-left",
+                      selectedUserId === u.id && "bg-primary/10 border border-primary/20"
+                    )}
+                  >
+                    <Avatar className="h-10 w-10 border border-white/10">
+                      <AvatarImage src={u.profileImageUrl} />
+                      <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 overflow-hidden">
+                      <p className="text-sm font-bold truncate">{u.firstName || u.username}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{u.isBanned ? "Banido" : "Ativo"}</p>
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           </ScrollArea>
         </Card>
 
         {/* Chat Area */}
         <Card className="flex-1 flex flex-col bg-secondary/20 border-border rounded-3xl overflow-hidden">
-          {selectedUserId ? (
+          {!user ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-10 opacity-60">
+              <Mail className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-xl font-bold mb-2 uppercase tracking-tighter">Área de Mensagens</h3>
+              <p className="text-muted-foreground max-w-xs text-sm">
+                Entre na sua conta para conversar com outros apostadores de forma privada.
+              </p>
+            </div>
+          ) : selectedUserId ? (
             <>
               <CardHeader className="p-4 border-b border-white/5 bg-black/20 flex flex-row items-center gap-3">
                 <Avatar className="h-8 w-8 border border-primary/20">
