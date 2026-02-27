@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -8,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { useAuth } from "@/firebase"
-import { initiateEmailSignIn } from "@/firebase/non-blocking-login"
+import { signInWithEmailAndPassword } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import { LogIn, Loader2, ArrowLeft } from "lucide-react"
 
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { auth } = { auth: useAuth() }
+  const auth = useAuth()
   const router = useRouter()
   const { toast } = useToast()
 
@@ -24,23 +25,32 @@ export default function LoginPage() {
     e.preventDefault()
     setIsLoading(true)
     
-    try {
-      initiateEmailSignIn(auth, email, password)
-      // Login is non-blocking, SyncUser will handle redirection or state change
-      toast({
-        title: "Tentativa de login iniciada",
-        description: "Verificando suas credenciais...",
+    // Chamada direta para tratar o erro de credenciais inválidas
+    signInWithEmailAndPassword(auth, email, password)
+      .then(() => {
+        toast({
+          title: "Sucesso",
+          description: "Entrando no cassino...",
+        })
+        router.push("/dashboard")
       })
-      // Redirect after a short delay to allow auth state to propagate
-      setTimeout(() => router.push("/dashboard"), 1500)
-    } catch (error: any) {
-      toast({
-        title: "Erro ao entrar",
-        description: "Verifique seu e-mail e senha.",
-        variant: "destructive",
+      .catch((error: any) => {
+        console.error("Erro de login:", error.code)
+        let errorMessage = "E-mail ou senha incorretos."
+        
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+          errorMessage = "Credenciais inválidas. Verifique seus dados."
+        } else if (error.code === 'auth/too-many-requests') {
+          errorMessage = "Muitas tentativas falhas. Tente novamente mais tarde."
+        }
+
+        toast({
+          title: "Erro ao entrar",
+          description: errorMessage,
+          variant: "destructive",
+        })
+        setIsLoading(false)
       })
-      setIsLoading(false)
-    }
   }
 
   return (
