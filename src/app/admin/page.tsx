@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -122,8 +122,12 @@ export default function AdminPanel() {
 
   const safeFormatDate = (dateStr: string) => {
     if (!dateStr) return "-"
-    const date = new Date(dateStr)
-    return isValid(date) ? format(date, "dd/MM HH:mm") : "-"
+    try {
+      const date = new Date(dateStr)
+      return isValid(date) ? format(date, "dd/MM HH:mm") : "-"
+    } catch (e) {
+      return "-"
+    }
   }
 
   return (
