@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -25,7 +24,6 @@ export default function LoginPage() {
     e.preventDefault()
     setIsLoading(true)
     
-    // Chamada direta para tratar o erro de credenciais inválidas
     signInWithEmailAndPassword(auth, email, password)
       .then(() => {
         toast({
@@ -95,9 +93,6 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="bg-background/50"
               />
-            </div>
-            <div className="bg-primary/10 p-3 rounded-lg border border-primary/20 text-[10px] text-primary/80">
-              <strong>Admin Padrão:</strong> admin@vladbet.com / senha123
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
