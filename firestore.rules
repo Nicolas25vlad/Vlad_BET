@@ -2,71 +2,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isSignedIn() {
-      return request.auth != null;
+    // ACESSO TOTAL: Permitir leitura e escrita em todos os documentos por qualquer pessoa.
+    // Útil para desenvolvimento e reset total do banco de dados.
+    match /{document=**} {
+      allow read, write: if true;
     }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == "admin@vladbet.com" ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accessLevel == "admin" ||
-        exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid))
-      );
-    }
-
-    match /users/{userId} {
-      allow read: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    match /globalChat/{messageId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update, delete: if isAdmin();
-    }
-
-    match /directMessages/{messageId} {
-      allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if false;
-      allow delete: if isAdmin();
-    }
-
-    match /roles_admin/{adminId} {
-      allow get: if isSignedIn();
-      allow list: if isAdmin();
-      allow create: if (isOwner(adminId) && request.auth.token.email == "admin@vladbet.com") || isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    match /customBetEvents/{eventId} {
-      allow read: if true;
-      allow write, delete: if isAdmin();
-    }
-
-    match /pokerRooms/{roomId} {
-      allow read: if true;
-      allow create: if isSignedIn();
-      allow update: if isAdmin() || (isSignedIn() && resource.data.creatorId == request.auth.uid);
-      allow delete: if isAdmin();
-    }
-
-    match /slotGameConfigurations/{configId} {
-      allow read: if true;
-      allow write, delete: if isAdmin();
-    }
-    
-    match /users/{userId}/transactions/{txId} { allow read: if isOwner(userId) || isAdmin(); allow write: if isAdmin(); }
-    match /users/{userId}/userBets/{betId} { allow read: if isOwner(userId) || isAdmin(); allow write: if isAdmin(); }
-    match /users/{userId}/slotSpins/{spinId} { allow read: if isOwner(userId) || isAdmin(); allow write: if isAdmin(); }
   }
 }

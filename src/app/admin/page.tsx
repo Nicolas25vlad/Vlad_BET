@@ -96,17 +96,21 @@ export default function AdminPanel() {
       const cols = ["globalChat", "directMessages", "customBetEvents", "pokerRooms", "slotGameConfigurations", "users", "roles_admin"]
       for (const colName of cols) {
         const snapshot = await getDocs(query(collection(db, colName)))
+        if (snapshot.empty) continue;
+        
         const batch = writeBatch(db)
         snapshot.docs.forEach((doc) => {
-          if (colName === "roles_admin" && doc.id === user.uid) return
+          // Mantém apenas o seu usuário para você não perder o acesso ao painel
           if (colName === "users" && doc.id === user.uid) return
+          if (colName === "roles_admin" && doc.id === user.uid) return
           batch.delete(doc.ref)
         })
         await batch.commit()
       }
-      toast({ title: "Nuke Concluído", description: "O banco de dados foi resetado." })
+      toast({ title: "Nuke Concluído", description: "O banco de dados foi resetado com sucesso." })
     } catch (e) {
-      toast({ title: "Erro no Nuke", variant: "destructive" })
+      console.error(e)
+      toast({ title: "Erro no Nuke", description: "Ocorreu uma falha ao tentar limpar os dados.", variant: "destructive" })
     } finally {
       setIsSeeding(false)
     }
