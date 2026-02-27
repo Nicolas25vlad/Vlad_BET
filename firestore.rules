@@ -13,8 +13,9 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) ||
-        request.auth.token.email == "admin@vladbet.com"
+        request.auth.token.email == "admin@vladbet.com" ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accessLevel == "admin" ||
+        exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid))
       );
     }
 
@@ -33,7 +34,7 @@ service cloud.firestore {
     }
 
     match /directMessages/{messageId} {
-      allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid || isAdmin());
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
       allow update: if false;
       allow delete: if isAdmin();
@@ -49,8 +50,7 @@ service cloud.firestore {
 
     match /customBetEvents/{eventId} {
       allow read: if true;
-      allow write: if isAdmin();
-      allow delete: if isAdmin();
+      allow write, delete: if isAdmin();
     }
 
     match /pokerRooms/{roomId} {
@@ -62,12 +62,11 @@ service cloud.firestore {
 
     match /slotGameConfigurations/{configId} {
       allow read: if true;
-      allow write: if isAdmin();
-      allow delete: if isAdmin();
+      allow write, delete: if isAdmin();
     }
     
-    match /users/{userId}/transactions/{txId} { allow read, write: if isOwner(userId) || isAdmin(); }
-    match /users/{userId}/userBets/{betId} { allow read, write: if isOwner(userId) || isAdmin(); }
-    match /users/{userId}/slotSpins/{spinId} { allow read, write: if isOwner(userId) || isAdmin(); }
+    match /users/{userId}/transactions/{txId} { allow read: if isOwner(userId) || isAdmin(); allow write: if isAdmin(); }
+    match /users/{userId}/userBets/{betId} { allow read: if isOwner(userId) || isAdmin(); allow write: if isAdmin(); }
+    match /users/{userId}/slotSpins/{spinId} { allow read: if isOwner(userId) || isAdmin(); allow write: if isAdmin(); }
   }
 }

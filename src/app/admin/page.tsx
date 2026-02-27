@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -18,10 +18,9 @@ import {
   Loader2, Trash2, Save, Bomb, MessageCircle 
 } from "lucide-react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, writeBatch, deleteDoc, setDoc, getDocs, query, orderBy, limit } from "firebase/firestore"
+import { collection, doc, writeBatch, setDoc, getDocs, query, orderBy, limit } from "firebase/firestore"
+import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates"
 import { useToast } from "@/hooks/use-toast"
-import { errorEmitter } from "@/firebase/error-emitter"
-import { FirestorePermissionError } from "@/firebase/errors"
 import { format, isValid } from "date-fns"
 
 export default function AdminPanel() {
@@ -73,13 +72,6 @@ export default function AdminPanel() {
         toast({ title: "Sucesso", description: "Dados salvos com sucesso." })
         setIsEditing(false)
       })
-      .catch((e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: docRef.path,
-          operation: docId ? 'update' : 'create',
-          requestResourceData: finalData
-        }))
-      })
   }
 
   const handleDelete = (type: string, id: string) => {
@@ -91,16 +83,8 @@ export default function AdminPanel() {
     if (type === "chat") col = "globalChat"
 
     const docRef = doc(db, col, id)
-    deleteDoc(docRef)
-      .then(() => {
-        toast({ title: "Excluído", description: "Item removido com sucesso." })
-      })
-      .catch((e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ 
-          path: docRef.path, 
-          operation: 'delete' 
-        }))
-      })
+    deleteDocumentNonBlocking(docRef)
+    toast({ title: "Ação Iniciada", description: "Solicitação de exclusão enviada." })
   }
 
   const wipeAllData = async () => {
@@ -114,7 +98,6 @@ export default function AdminPanel() {
         const snapshot = await getDocs(query(collection(db, colName)))
         const batch = writeBatch(db)
         snapshot.docs.forEach((doc) => {
-          // Não deletar o próprio cargo de admin para não perder acesso durante o processo
           if (colName === "roles_admin" && doc.id === user.uid) return
           if (colName === "users" && doc.id === user.uid) return
           batch.delete(doc.ref)
