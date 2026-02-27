@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Coins, History, TrendingUp, Wallet, ArrowUpRight, ArrowDownRight, User, Loader2, Save, Camera } from "lucide-react"
+import { Coins, History, TrendingUp, Wallet, ArrowUpRight, ArrowDownRight, User, Loader2, Save, Camera, Star } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
 import { collection, doc, query, orderBy, limit, updateDoc } from "firebase/firestore"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -110,10 +110,10 @@ export default function UserDashboard() {
           </div>
           <div className="flex-1">
             <h1 className="text-4xl font-bold font-headline tracking-tighter">Cofre de {profile?.firstName || profile?.username || "Vlad"}</h1>
-            <p className="text-muted-foreground flex items-center gap-2 mt-1">
-              <Badge variant="outline" className="border-primary/50 text-primary uppercase text-[8px]">Membro VIP</Badge>
-              • Desde {profile?.registrationDate ? format(new Date(profile.registrationDate), "MMM yyyy", { locale: ptBR }) : "Jan 2024"}
-            </p>
+            <div className="text-muted-foreground flex items-center gap-2 mt-1 text-sm">
+              <Badge variant="outline" className="border-primary/30 text-primary uppercase text-[8px]">Membro VIP</Badge>
+              <span>• Desde {profile?.registrationDate ? format(new Date(profile.registrationDate), "MMM yyyy", { locale: ptBR }) : "Jan 2024"}</span>
+            </div>
           </div>
           {editMode && (
             <Card className="flex-1 max-w-md bg-background/50 border-primary/20 p-4 animate-in fade-in slide-in-from-right-4">
