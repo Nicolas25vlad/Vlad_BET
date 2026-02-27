@@ -101,12 +101,30 @@
         "text": {
           "type": "string"
         },
+        "isSystem": {
+          "type": "boolean",
+          "description": "Indicates if the message was sent by the system (webhook style)."
+        },
         "timestamp": {
           "type": "string",
           "format": "date-time"
         }
       },
       "required": ["id", "userId", "userName", "text", "timestamp"]
+    },
+    "DirectMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DirectMessage",
+      "type": "object",
+      "description": "A private message between two users.",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderId", "receiverId", "text", "timestamp"]
     }
   },
   "auth": {
@@ -135,6 +153,16 @@
             "$ref": "#/backend/entities/GlobalChatMessage"
           },
           "description": "Global chat messages readable by all authenticated users."
+        }
+      },
+      {
+        "path": "/directMessages/{messageId}",
+        "definition": {
+          "entityName": "DirectMessage",
+          "schema": {
+            "$ref": "#/backend/entities/DirectMessage"
+          },
+          "description": "Private messages between users."
         }
       }
     ]

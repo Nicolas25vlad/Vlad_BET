@@ -3,7 +3,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Spade, Gamepad2, Trophy, User, LayoutDashboard, Coins, LogOut, Settings, MessageCircle } from "lucide-react"
+import { Spade, Gamepad2, Trophy, User, LayoutDashboard, Coins, LogOut, Settings, MessageCircle, Mail } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -37,6 +37,7 @@ export function Navigation() {
     { href: "/slots", label: "Slots", icon: Gamepad2 },
     { href: "/bets", label: "Apostas", icon: Trophy },
     { href: "/chat", label: "Chat Global", icon: MessageCircle },
+    { href: "/messages", label: "Privado", icon: Mail },
   ]
 
   const handleSignOut = () => {
@@ -107,6 +108,12 @@ export function Navigation() {
                     <Link href="/dashboard" className="cursor-pointer">
                       <LayoutDashboard className="mr-2 h-4 w-4" />
                       <span>Painel</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/messages" className="cursor-pointer">
+                      <Mail className="mr-2 h-4 w-4" />
+                      <span>Mensagens Privadas</span>
                     </Link>
                   </DropdownMenuItem>
                   {profile?.accessLevel === 'admin' && (

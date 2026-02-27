@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -31,6 +32,18 @@ export default function SlotsPage() {
     return query(collection(db, "users", user.uid, "slotSpins"), orderBy("spinDate", "desc"), limit(5))
   }, [db, user])
   const { data: history } = useCollection(spinsQuery)
+
+  const postWebhookMessage = async (userName: string, amount: number) => {
+    if (!db) return
+    await addDoc(collection(db, "globalChat"), {
+      userId: "system",
+      userName: "BOT_PREMIAÇÕES",
+      userImageUrl: "https://picsum.photos/seed/system/200/200",
+      text: `🔥 UAU! ${userName.toUpperCase()} acaba de ganhar R$ ${amount.toFixed(2)} nos Slots Neon!`,
+      isSystem: true,
+      timestamp: new Date().toISOString()
+    })
+  }
 
   const spin = async () => {
     if (!user || !db || !profile) {
@@ -79,6 +92,11 @@ export default function SlotsPage() {
           title: isJackpot ? "JACKPOT ABSOLUTO!" : "VITÓRIA!",
           description: `Você faturou R$ ${win.toFixed(2)}!`,
         })
+
+        // Webhook Mock: Se o ganho for alto (jackpot), posta no chat global
+        if (isJackpot) {
+          postWebhookMessage(profile.firstName || profile.username || "Um jogador", win)
+        }
       }
     }, 1200)
   }

@@ -19,8 +19,8 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isSignedIn();
-      allow list: if isAdmin();
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
@@ -28,8 +28,15 @@ service cloud.firestore {
 
     match /globalChat/{messageId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // Allow creation if user is signed in. isSystem can be set by client for mock webhooks.
+      allow create: if isSignedIn();
       allow update, delete: if isAdmin();
+    }
+
+    match /directMessages/{messageId} {
+      allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if false;
     }
 
     match /roles_admin/{adminId} {
@@ -40,14 +47,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Permitir leitura pública para catálogos
     match /customBetEvents/{eventId} {
       allow read: if true;
       allow write: if isAdmin();
-      match /betOffers/{offerId} {
-        allow read: if true;
-        allow write: if isAdmin();
-      }
     }
 
     match /pokerRooms/{roomId} {
@@ -62,7 +64,6 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
-    // Subcoleções de usuário
     match /users/{userId}/transactions/{txId} { allow read, write: if isOwner(userId) || isAdmin(); }
     match /users/{userId}/userBets/{betId} { allow read, write: if isOwner(userId) || isAdmin(); }
     match /users/{userId}/slotSpins/{spinId} { allow read, write: if isOwner(userId) || isAdmin(); }

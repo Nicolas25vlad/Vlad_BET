@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { MessageCircle, Send, Loader2, User } from "lucide-react"
+import { MessageCircle, Send, Loader2, User, Zap } from "lucide-react"
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from "@/firebase"
-import { collection, query, orderBy, limit, addDoc, serverTimestamp, doc } from "firebase/firestore"
+import { collection, query, orderBy, limit, addDoc, doc } from "firebase/firestore"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { cn } from "@/lib/utils"
@@ -50,6 +50,7 @@ export default function GlobalChat() {
       userName: profile.firstName || profile.username || "Jogador",
       userImageUrl: profile.profileImageUrl || "",
       text: msgInput,
+      isSystem: false,
       timestamp: new Date().toISOString()
     }
 
@@ -68,11 +69,11 @@ export default function GlobalChat() {
           </div>
           <div>
             <h1 className="text-2xl font-bold font-headline">Chat Global Vlad Bet</h1>
-            <p className="text-sm text-muted-foreground">Converse com outros apostadores em tempo real.</p>
+            <p className="text-sm text-muted-foreground">Converse e veja premiações em tempo real.</p>
           </div>
         </div>
 
-        <Card className="flex-1 flex flex-col bg-secondary/20 border-border overflow-hidden rounded-3xl">
+        <Card className="flex-1 flex flex-col bg-secondary/20 border-border overflow-hidden rounded-3xl shadow-2xl">
           <CardContent className="flex-1 p-0 overflow-hidden">
             <ScrollArea className="h-[calc(100vh-350px)] p-6">
               {isLoading ? (
@@ -86,34 +87,45 @@ export default function GlobalChat() {
                       key={msg.id} 
                       className={cn(
                         "flex gap-3",
-                        msg.userId === user?.uid ? "flex-row-reverse" : "flex-row"
+                        msg.userId === user?.uid ? "flex-row-reverse" : "flex-row",
+                        msg.isSystem && "justify-center"
                       )}
                     >
-                      <Avatar className="h-10 w-10 border border-primary/20 shrink-0">
-                        <AvatarImage src={msg.userImageUrl} />
-                        <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
-                      </Avatar>
-                      <div className={cn(
-                        "flex flex-col max-w-[70%]",
-                        msg.userId === user?.uid ? "items-end" : "items-start"
-                      )}>
-                        <div className="flex items-center gap-2 mb-1 px-1">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-primary">
-                            {msg.userName}
-                          </span>
-                          <span className="text-[8px] text-muted-foreground italic">
-                            {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm", { locale: ptBR }) : ""}
-                          </span>
+                      {!msg.isSystem && (
+                        <Avatar className="h-10 w-10 border border-primary/20 shrink-0">
+                          <AvatarImage src={msg.userImageUrl} />
+                          <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
+                        </Avatar>
+                      )}
+                      
+                      {msg.isSystem ? (
+                        <div className="bg-yellow-500/10 border border-yellow-500/20 px-6 py-3 rounded-full flex items-center gap-2 animate-pulse">
+                          <Zap className="h-4 w-4 text-yellow-500 fill-yellow-500" />
+                          <span className="text-xs font-bold text-yellow-500 italic tracking-tight">{msg.text}</span>
                         </div>
+                      ) : (
                         <div className={cn(
-                          "px-4 py-3 rounded-2xl text-sm leading-relaxed",
-                          msg.userId === user?.uid 
-                            ? "bg-primary text-white rounded-tr-none" 
-                            : "bg-background/80 border border-white/5 rounded-tl-none"
+                          "flex flex-col max-w-[70%]",
+                          msg.userId === user?.uid ? "items-end" : "items-start"
                         )}>
-                          {msg.text}
+                          <div className="flex items-center gap-2 mb-1 px-1">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-primary">
+                              {msg.userName}
+                            </span>
+                            <span className="text-[8px] text-muted-foreground italic">
+                              {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm", { locale: ptBR }) : ""}
+                            </span>
+                          </div>
+                          <div className={cn(
+                            "px-4 py-3 rounded-2xl text-sm leading-relaxed",
+                            msg.userId === user?.uid 
+                              ? "bg-primary text-white rounded-tr-none" 
+                              : "bg-background/80 border border-white/5 rounded-tl-none"
+                          )}>
+                            {msg.text}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   ))}
                   <div ref={scrollRef} />
