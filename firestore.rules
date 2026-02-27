@@ -122,7 +122,8 @@ service cloud.firestore {
      */
     match /pokerRooms/{roomId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
 
       match /sessions/{sessionId} {
         allow get: if isParticipant(resource.data.playerIds) || isAdmin();
