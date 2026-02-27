@@ -11,19 +11,19 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { 
   Users, LayoutDashboard, Settings, Trophy, Pencil, Plus, 
-  Database, Loader2, Trash2, Spade, Gamepad2, Save, Bomb 
+  Loader2, Trash2, Spade, Gamepad2, Save, Bomb, MessageCircle 
 } from "lucide-react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, writeBatch, deleteDoc, setDoc, getDocs, query } from "firebase/firestore"
+import { collection, doc, writeBatch, deleteDoc, setDoc, getDocs, query, orderBy, limit } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
+import { format } from "date-fns"
+import { ptBR } from "date-fns/locale"
 
 export default function AdminPanel() {
   const { toast } = useToast()
@@ -33,7 +33,7 @@ export default function AdminPanel() {
   const [isSeeding, setIsSeeding] = useState(false)
   
   const [isEditing, setIsEditing] = useState(false)
-  const [editType, setEditType] = useState<"user" | "event" | "room" | "slot" | null>(null)
+  const [editType, setEditType] = useState<string>("")
   const [currentData, setCurrentData] = useState<any>(null)
 
   useEffect(() => {
@@ -44,15 +44,13 @@ export default function AdminPanel() {
 
   const usersQuery = useMemoFirebase(() => (db && user) ? collection(db, "users") : null, [db, user])
   const eventsQuery = useMemoFirebase(() => (db && user) ? collection(db, "customBetEvents") : null, [db, user])
-  const roomsQuery = useMemoFirebase(() => (db && user) ? collection(db, "pokerRooms") : null, [db, user])
-  const slotsQuery = useMemoFirebase(() => (db && user) ? collection(db, "slotGameConfigurations") : null, [db, user])
+  const chatQuery = useMemoFirebase(() => (db && user) ? query(collection(db, "globalChat"), orderBy("timestamp", "desc"), limit(100)) : null, [db, user])
 
   const { data: usersData, isLoading: loadingUsers } = useCollection(usersQuery)
   const { data: eventsData, isLoading: loadingEvents } = useCollection(eventsQuery)
-  const { data: roomsData, isLoading: loadingRooms } = useCollection(roomsQuery)
-  const { data: slotsData, isLoading: loadingSlots } = useCollection(slotsQuery)
+  const { data: chatData, isLoading: loadingChat } = useCollection(chatQuery)
 
-  const handleOpenEdit = (type: any, data: any = null) => {
+  const handleOpenEdit = (type: string, data: any = null) => {
     setEditType(type)
     setCurrentData(data || {})
     setIsEditing(true)
@@ -61,13 +59,11 @@ export default function AdminPanel() {
   const handleSave = () => {
     if (!db || !editType) return
 
-    const collectionName = 
-      editType === "user" ? "users" : 
-      editType === "event" ? "customBetEvents" : 
-      editType === "room" ? "pokerRooms" : "slotGameConfigurations"
+    let collectionName = "users"
+    if (editType === "event") collectionName = "customBetEvents"
 
     const docRef = currentData?.id 
-      ? doc(db, collectionName, currentData.id)
+      ? doc(db, collectionName, String(currentData.id))
       : doc(collection(db, collectionName))
 
     const finalData = { 
@@ -92,8 +88,12 @@ export default function AdminPanel() {
   }
 
   const handleDelete = (type: string, id: string) => {
-    if (!db || !confirm("Deseja excluir este item?")) return
-    const col = type === "user" ? "users" : type === "event" ? "customBetEvents" : type === "room" ? "pokerRooms" : "slotGameConfigurations"
+    if (!db || !id || !confirm("Deseja excluir este item?")) return
+    
+    let col = "users"
+    if (type === "event") col = "customBetEvents"
+    if (type === "chat") col = "globalChat"
+
     const docRef = doc(db, col, id)
     deleteDoc(docRef).catch((e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRef.path, operation: 'delete' }))
@@ -147,9 +147,8 @@ export default function AdminPanel() {
             <TabsList className="bg-secondary/50 border border-border p-1 mb-2">
               <TabsTrigger value="overview" className="gap-2 text-xs uppercase font-bold"><LayoutDashboard className="h-3.5 w-3.5" /> Painel</TabsTrigger>
               <TabsTrigger value="users" className="gap-2 text-xs uppercase font-bold"><Users className="h-3.5 w-3.5" /> Usuários</TabsTrigger>
+              <TabsTrigger value="chat" className="gap-2 text-xs uppercase font-bold"><MessageCircle className="h-3.5 w-3.5" /> Chat</TabsTrigger>
               <TabsTrigger value="events" className="gap-2 text-xs uppercase font-bold"><Trophy className="h-3.5 w-3.5" /> Eventos</TabsTrigger>
-              <TabsTrigger value="rooms" className="gap-2 text-xs uppercase font-bold"><Spade className="h-3.5 w-3.5" /> Poker</TabsTrigger>
-              <TabsTrigger value="slots" className="gap-2 text-xs uppercase font-bold"><Gamepad2 className="h-3.5 w-3.5" /> Slots</TabsTrigger>
             </TabsList>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
@@ -158,6 +157,9 @@ export default function AdminPanel() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="bg-secondary/30">
                 <CardHeader className="p-4"><CardDescription className="text-xs uppercase font-bold">Usuários</CardDescription><CardTitle className="text-2xl">{usersData?.length || 0}</CardTitle></CardHeader>
+              </Card>
+              <Card className="bg-secondary/30">
+                <CardHeader className="p-4"><CardDescription className="text-xs uppercase font-bold">Mensagens Chat</CardDescription><CardTitle className="text-2xl">{chatData?.length || 0}</CardTitle></CardHeader>
               </Card>
             </div>
           </TabsContent>
@@ -191,6 +193,40 @@ export default function AdminPanel() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="chat">
+            <Card className="bg-secondary/30 border-border">
+              <CardHeader className="p-4 border-b border-white/5">
+                <CardTitle className="text-sm uppercase font-bold">Moderação de Chat Global</CardTitle>
+                <CardDescription>Últimas 100 mensagens enviadas.</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <ScrollArea className="w-full">
+                  <div className="min-w-[700px]">
+                    <Table>
+                      <TableHeader><TableRow><TableHead>Autor</TableHead><TableHead>Mensagem</TableHead><TableHead>Data</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {loadingChat ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
+                          chatData?.map((m) => (
+                          <TableRow key={m.id}>
+                            <TableCell className="font-bold text-xs">{m.userName || "BOT"}</TableCell>
+                            <TableCell className="max-w-[300px] truncate text-xs italic">"{m.text}"</TableCell>
+                            <TableCell className="text-[10px] text-muted-foreground">
+                              {m.timestamp ? format(new Date(m.timestamp), "dd/MM HH:mm") : "-"}
+                            </TableCell>
+                            <TableCell className="text-right flex justify-end gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => handleDelete("chat", m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="events">
             <Card className="bg-secondary/30">
               <CardHeader className="flex flex-row items-center justify-between p-4">
@@ -200,11 +236,11 @@ export default function AdminPanel() {
               <CardContent className="p-0">
                 <ScrollArea className="w-full">
                   <Table>
-                    <TableHeader><TableRow><TableHead>Evento</TableHead><TableHead className="text-right">Ações</TableHead></TableHeader>
+                    <TableHeader><TableRow><TableHead>Evento</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
                     <TableBody>
                       {eventsData?.map((e) => (
                         <TableRow key={e.id}>
-                          <TableCell className="text-sm font-bold">{e.eventName}</TableCell>
+                          <TableCell className="text-sm font-bold">{e.eventName || "Sem nome"}</TableCell>
                           <TableCell className="text-right flex justify-end gap-1">
                             <Button size="icon" variant="ghost" onClick={() => handleOpenEdit("event", e)}><Pencil className="h-4 w-4" /></Button>
                             <Button size="icon" variant="ghost" onClick={() => handleDelete("event", e.id)}><Trash2 className="h-4 w-4" /></Button>
@@ -218,27 +254,13 @@ export default function AdminPanel() {
               </CardContent>
             </Card>
           </TabsContent>
-          
-          <TabsContent value="rooms">
-            <Card className="bg-secondary/30">
-              <CardHeader className="p-4"><CardTitle className="text-sm uppercase font-bold text-muted-foreground">Poker Rooms</CardTitle></CardHeader>
-              <CardContent className="p-4 text-center text-xs text-muted-foreground italic">Gerencie salas de poker através do lobby.</CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="slots">
-             <Card className="bg-secondary/30">
-              <CardHeader className="p-4"><CardTitle className="text-sm uppercase font-bold text-muted-foreground">Configurações de Slots</CardTitle></CardHeader>
-              <CardContent className="p-4 text-center text-xs text-muted-foreground italic">Ajuste probabilidades e jackpots.</CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
 
         <Dialog open={isEditing} onOpenChange={setIsEditing}>
           <DialogContent className="max-w-md bg-secondary border-border">
             <DialogHeader>
               <DialogTitle className="uppercase italic">
-                {currentData?.id ? 'EDITAR' : 'CRIAR'} {editType ? editType.toUpperCase() : ""}
+                {currentData?.id ? 'EDITAR' : 'CRIAR'} {String(editType).toUpperCase()}
               </DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
@@ -246,10 +268,6 @@ export default function AdminPanel() {
                 <div className="grid gap-2">
                   <Label>Saldo (R$)</Label>
                   <Input type="number" value={currentData?.mainBalance || 0} onChange={(e) => setCurrentData({...currentData, mainBalance: Number(e.target.value)})} />
-                  <div className="flex items-center justify-between mt-2 p-3 bg-background/20 rounded-xl">
-                    <Label className="text-sm">Status da Conta</Label>
-                    <Switch checked={!currentData?.isBanned} onCheckedChange={(v) => setCurrentData({...currentData, isBanned: !v})} />
-                  </div>
                 </div>
               )}
               {editType === "event" && (
