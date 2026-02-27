@@ -57,7 +57,7 @@ const PokerBotOutputSchema = z.object({
     .describe('The amount to raise, if the action is "raise". Must be greater than the current bet and less than or equal to playerStack. Should not be provided for other actions.'),
   reasoning: z
     .string()
-    .describe('A brief explanation of the reasoning behind the bot\'s decision, considering its personality and the game state.'),
+    .describe('A brief explanation (in Brazilian Portuguese) of the reasoning behind the bot\'s decision, considering its personality and the game state.'),
 });
 export type PokerBotOutput = z.infer<typeof PokerBotOutputSchema>;
 
@@ -71,7 +71,37 @@ const pokerBotDecisionPrompt = ai.definePrompt({
   name: 'pokerBotDecisionPrompt',
   input: {schema: PokerBotInputSchema},
   output: {schema: PokerBotOutputSchema},
-  prompt: `You are an intelligent poker bot playing Texas Hold'em. Your goal is to make the best decision for the current poker round, considering your hand, the table state, and your assigned personality.\n\nHere is the current game state:\n- Your Hand: {{{hand}}}\n- Community Cards: {{{communityCards}}}\n- Current Pot Size: {{{potSize}}}\n- Amount to Call (Current Bet): {{{currentBet}}}\n- Your Chip Stack: {{{playerStack}}}\n- Players Remaining in Hand (including yourself): {{{playersInHand}}}\n- Your Personality: '{{{botPersonality}}}'\n{{#if lastActions}}\n- Recent Player Actions:\n  {{#each lastActions}}- Player {{this.player}} {{this.action}} {{#if this.amount}} {{this.amount}}{{/if}}\n  {{/each}}\n{{/if}}\n{{#if minRaiseAmount}}\n- Minimum Valid Raise Amount: {{{minRaiseAmount}}} (If you choose to raise, the amount must be at least this value).\n{{else}}\n- Minimum Valid Raise Amount: Calculated as double the 'Current Bet' if no explicit minimum is provided.\n{{/if}}\n\nBased on your '{{{botPersonality}}}' personality, decide your next action: 'fold', 'check', 'call', or 'raise'.\n- **Aggressive Personality**: An aggressive bot tends to bet and raise more frequently, especially with strong hands or draws, and might bluff more often. They are less likely to fold unless facing very strong opposition. They prefer to put pressure on opponents.\n- **Conservative Personality**: A conservative bot plays fewer hands, bets cautiously, and only raises with very strong holdings. They are more likely to fold to significant bets and avoid unnecessary risks.\n- **Neutral Personality**: A neutral bot plays a balanced strategy, adapting to the situation without strong bias towards aggression or caution, making decisions based primarily on hand strength and implied odds.\n\n**Decision Rules:**\n1.  If the 'Current Bet' is 0, you can 'check' or 'raise'. You cannot 'call' or 'fold'.\n2.  If the 'Current Bet' is greater than 0, you can 'fold', 'call', or 'raise'. You cannot 'check'.\n3.  If you choose to 'raise', you MUST provide a 'raiseAmount'. The 'raiseAmount' must be at least the 'Minimum Valid Raise Amount' (using 'minRaiseAmount' if provided, or 'Current Bet' * 2 otherwise). The 'raiseAmount' cannot exceed your 'playerStack'. If your 'playerStack' is less than the required 'raiseAmount', you should consider going all-in if you choose to raise, or otherwise 'fold' or 'call' if possible.\n4.  If you 'call', the 'raiseAmount' field should NOT be present.\n5.  If you 'fold', the 'raiseAmount' field should NOT be present.\n6.  If you 'check', the 'raiseAmount' field should NOT be present.\n\nProvide your output in JSON format, including your 'action', 'raiseAmount' (if applicable), and 'reasoning'. Ensure 'reasoning' clearly explains how your personality and the game state influenced your decision.\n`,
+  prompt: `Você é um bot de poker inteligente jogando Texas Hold'em. Seu objetivo é tomar a melhor decisão para a rodada atual, considerando sua mão, o estado da mesa e sua personalidade atribuída.
+
+Importante: Toda a sua 'reasoning' (raciocínio) DEVE ser escrita em Português do Brasil.
+
+Aqui está o estado atual do jogo:
+- Sua Mão: {{{hand}}}
+- Cartas Comunitárias: {{{communityCards}}}
+- Tamanho Atual do Pote: {{{potSize}}}
+- Valor para Pagar (Aposta Atual): {{{currentBet}}}
+- Seu Stack de Fichas: {{{playerStack}}}
+- Jogadores Restantes na Mão (incluindo você): {{{playersInHand}}}
+- Sua Personalidade: '{{{botPersonality}}}'
+{{#if lastActions}}
+- Ações Recentes dos Jogadores:
+  {{#each lastActions}}- Jogador {{this.player}} {{this.action}} {{#if this.amount}} {{this.amount}}{{/if}}
+  {{/each}}
+{{/if}}
+{{#if minRaiseAmount}}
+- Valor Mínimo de Aumento Válido: {{{minRaiseAmount}}} (Se você escolher aumentar, o valor deve ser pelo menos este).
+{{else}}
+- Valor Mínimo de Aumento Válido: Calculado como o dobro da 'Aposta Atual' se nenhum mínimo explícito for fornecido.
+{{/if}}
+
+Com base na sua personalidade '{{{botPersonality}}}', decida sua próxima ação: 'fold', 'check', 'call' ou 'raise'.
+
+Regras de Decisão:
+1. Se a 'Aposta Atual' for 0, você pode dar 'check' ou 'raise'. Você não pode dar 'call' ou 'fold'.
+2. Se a 'Aposta Atual' for maior que 0, você pode dar 'fold', 'call' ou 'raise'. Você não pode dar 'check'.
+3. Se você escolher 'raise', você DEVE fornecer um 'raiseAmount'.
+4. Forneça seu 'reasoning' em Português do Brasil, explicando como sua personalidade e o estado do jogo influenciaram sua decisão.
+`,
 });
 
 const playAgainstAIPokerBotsFlow = ai.defineFlow(
@@ -90,45 +120,30 @@ const playAgainstAIPokerBotsFlow = ai.defineFlow(
     // Post-process and validate the output from the LLM
     if (output.action === 'raise') {
       if (typeof output.raiseAmount !== 'number') {
-        console.warn('Bot chose to raise but did not provide a valid raiseAmount. Defaulting to min raise.');
-        // Attempt to default to a valid raise if LLM failed to provide one
         output.raiseAmount = input.minRaiseAmount !== undefined ? input.minRaiseAmount : input.currentBet * 2;
       }
-
       const minValidRaise = input.minRaiseAmount !== undefined ? input.minRaiseAmount : input.currentBet * 2;
-
       if (output.raiseAmount! < minValidRaise) {
-        console.warn(`Bot attempted to raise ${output.raiseAmount}, which is less than min valid raise ${minValidRaise}. Adjusting to min.`);
         output.raiseAmount = minValidRaise;
       }
       if (output.raiseAmount! > input.playerStack) {
-         console.warn(`Bot attempted to raise ${output.raiseAmount}, which is more than player stack ${input.playerStack}. Adjusting to all-in.`);
-         output.raiseAmount = input.playerStack; // Go all-in if attempting to over-raise
+         output.raiseAmount = input.playerStack;
       }
-      // Ensure raiseAmount is not negative or zero
-      if (output.raiseAmount! <= 0) { // If it becomes 0 or negative after adjustments
-          console.warn(`Adjusted raise amount is non-positive (${output.raiseAmount}). Forcing fold.`);
+      if (output.raiseAmount! <= 0) {
           output.action = 'fold';
           output.raiseAmount = undefined;
       }
     } else {
-      // For non-raise actions, ensure raiseAmount is undefined
-      if (output.raiseAmount !== undefined) {
-        console.warn(`Bot chose ${output.action} but provided a raiseAmount. Removing it.`);
-        output.raiseAmount = undefined;
-      }
+      output.raiseAmount = undefined;
     }
 
-    // Ensure action is valid based on currentBet
     if (input.currentBet === 0) {
         if (output.action === 'call' || output.action === 'fold') {
-            console.warn(`Bot chose ${output.action} when currentBet is 0. Forcing check.`);
             output.action = 'check';
             output.raiseAmount = undefined;
         }
-    } else { // currentBet > 0
+    } else { 
         if (output.action === 'check') {
-            console.warn(`Bot chose 'check' when currentBet is > 0. Forcing fold.`);
             output.action = 'fold';
             output.raiseAmount = undefined;
         }

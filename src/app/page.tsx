@@ -11,31 +11,31 @@ export default function Home() {
   const featuredGames = [
     {
       id: "poker",
-      title: "Royal Poker Room",
-      description: "Join high-stakes Texas Hold'em rooms with real players and AI bots.",
+      title: "Sala de Poker Real",
+      description: "Participe de mesas de Texas Hold'em de apostas altas com jogadores reais e bots de IA.",
       icon: Spade,
       image: "https://picsum.photos/seed/pokerhero/600/400",
-      stats: "42 Tables Active",
+      stats: "42 Mesas Ativas",
       href: "/poker",
       accent: "from-primary/20 to-primary/5"
     },
     {
       id: "slots",
-      title: "Neon Fortune Slots",
-      description: "Classic 3-reel slots with modern multipliers and mega jackpots.",
+      title: "Slots Fortuna Neon",
+      description: "Slots clássicos de 3 cilindros com multiplicadores modernos e mega jackpots.",
       icon: Gamepad2,
       image: "https://picsum.photos/seed/slotshero/600/400",
-      stats: "$1.2M Jackpot",
+      stats: "Jackpot de R$ 1,2M",
       href: "/slots",
       accent: "from-accent/20 to-accent/5"
     },
     {
       id: "bets",
-      title: "Live Event Betting",
-      description: "Place custom bets on dynamically updated odds for world events.",
+      title: "Apostas em Eventos",
+      description: "Apostas personalizadas com odds atualizadas dinamicamente para eventos mundiais.",
       icon: Trophy,
       image: "https://picsum.photos/seed/bettinghero/600/400",
-      stats: "89 Events Open",
+      stats: "89 Eventos Abertos",
       href: "/bets",
       accent: "from-blue-500/20 to-blue-500/5"
     }
@@ -50,22 +50,22 @@ export default function Home() {
         <section className="relative overflow-hidden rounded-3xl bg-secondary p-8 mb-12 border border-border shadow-2xl">
           <div className="relative z-10 max-w-2xl">
             <Badge className="mb-4 bg-primary/20 text-primary border-primary/30 hover:bg-primary/30">
-              Welcome back, Vlad
+              Bem-vindo de volta, Vlad
             </Badge>
             <h1 className="text-4xl md:text-6xl font-bold font-headline mb-6 leading-tight">
-              High Stakes, <br />
-              <span className="text-primary">Endless Thrills.</span>
+              Altas Apostas, <br />
+              <span className="text-primary">Emoções Sem Fim.</span>
             </h1>
             <p className="text-lg text-muted-foreground mb-8">
-              Experience the ultimate betting platform. From real-time poker with AI masters 
-              to our signature neon slots and custom event betting.
+              Experimente a melhor plataforma de apostas. De poker em tempo real com mestres da IA 
+              até nossos slots de neon exclusivos e apostas em eventos personalizados.
             </p>
             <div className="flex flex-wrap gap-4">
               <Button size="lg" className="bg-primary hover:bg-primary/90 rounded-full px-8">
-                Deposit Now
+                Depositar Agora
               </Button>
               <Button size="lg" variant="outline" className="rounded-full px-8">
-                View History
+                Ver Histórico
               </Button>
             </div>
           </div>
@@ -74,7 +74,7 @@ export default function Home() {
             <div className="absolute inset-0 bg-gradient-to-l from-secondary via-transparent to-transparent z-10" />
             <Image 
               src="https://picsum.photos/seed/hero/800/600" 
-              alt="Casino atmosphere"
+              alt="Atmosfera de Cassino"
               fill
               className="object-cover opacity-50"
             />
@@ -89,8 +89,8 @@ export default function Home() {
                 <TrendingUp className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Monthly Profit</p>
-                <p className="text-2xl font-bold">+$4,230.40</p>
+                <p className="text-sm text-muted-foreground">Lucro Mensal</p>
+                <p className="text-2xl font-bold">+R$ 4.230,40</p>
               </div>
             </CardContent>
           </Card>
@@ -100,8 +100,8 @@ export default function Home() {
                 <Users className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Players Online</p>
-                <p className="text-2xl font-bold">12,402</p>
+                <p className="text-sm text-muted-foreground">Jogadores Online</p>
+                <p className="text-2xl font-bold">12.402</p>
               </div>
             </CardContent>
           </Card>
@@ -111,8 +111,8 @@ export default function Home() {
                 <Zap className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Bonus Multiplier</p>
-                <p className="text-2xl font-bold">x1.5 Active</p>
+                <p className="text-sm text-muted-foreground">Multiplicador de Bônus</p>
+                <p className="text-2xl font-bold">x1.5 Ativo</p>
               </div>
             </CardContent>
           </Card>
@@ -121,9 +121,9 @@ export default function Home() {
         {/* Featured Games */}
         <section className="mb-12">
           <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl font-bold font-headline">Featured Experiences</h2>
+            <h2 className="text-2xl font-bold font-headline">Experiências em Destaque</h2>
             <Button variant="link" className="text-primary p-0">
-              Explore All <ArrowRight className="ml-2 h-4 w-4" />
+              Explorar Tudo <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
           
@@ -165,7 +165,7 @@ export default function Home() {
                   </CardHeader>
                   <CardContent>
                     <Button variant="secondary" className="w-full group-hover:bg-primary group-hover:text-white transition-colors">
-                      Play Now
+                      Jogar Agora
                     </Button>
                   </CardContent>
                 </Card>
@@ -180,7 +180,7 @@ export default function Home() {
             <CardHeader>
               <CardTitle className="text-xl flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-primary" />
-                Recent Wins
+                Vitórias Recentes
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -192,13 +192,13 @@ export default function Home() {
                         {String.fromCharCode(65 + i)}
                       </div>
                       <div>
-                        <p className="font-medium">User_{i * 123}</p>
-                        <p className="text-xs text-muted-foreground">Neon Fortune Slots</p>
+                        <p className="font-medium">Usuário_{i * 123}</p>
+                        <p className="text-xs text-muted-foreground">Slots Fortuna Neon</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-green-500">+$1,240.00</p>
-                      <p className="text-[10px] text-muted-foreground">2 mins ago</p>
+                      <p className="font-bold text-green-500">+R$ 1.240,00</p>
+                      <p className="text-[10px] text-muted-foreground">há 2 min</p>
                     </div>
                   </div>
                 ))}

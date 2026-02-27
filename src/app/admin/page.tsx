@@ -12,16 +12,16 @@ import { cn } from "@/lib/utils"
 
 export default function AdminPanel() {
   const users = [
-    { id: 1, name: "Vlad Dracula", email: "vlad@vladbet.com", balance: "$25,430.00", status: "Active" },
-    { id: 2, name: "Van Helsing", email: "helsing@hunt.com", balance: "$1,200.00", status: "Active" },
-    { id: 3, name: "Mina Harker", email: "mina@journal.com", balance: "$450.00", status: "Banned" },
-    { id: 4, name: "Renfield", email: "flies@bug.com", balance: "$0.00", status: "Active" },
+    { id: 1, name: "Vlad Dracula", email: "vlad@vladbet.com", balance: "R$ 25.430,00", status: "Ativo" },
+    { id: 2, name: "Van Helsing", email: "helsing@hunt.com", balance: "R$ 1.200,00", status: "Ativo" },
+    { id: 3, name: "Mina Harker", email: "mina@journal.com", balance: "R$ 450,00", status: "Banido" },
+    { id: 4, name: "Renfield", email: "flies@bug.com", balance: "R$ 0,00", status: "Ativo" },
   ]
 
   const customBets = [
-    { id: 1, event: "SpaceX Launch Success", odds: "1.45", status: "Active", participants: 124 },
-    { id: 2, event: "Rain in London (Tomorrow)", odds: "2.10", status: "Active", participants: 45 },
-    { id: 3, event: "Next BTC All-Time High", odds: "5.80", status: "Paused", participants: 890 },
+    { id: 1, event: "Sucesso Lançamento SpaceX", odds: "1.45", status: "Ativo", participants: 124 },
+    { id: 2, event: "Chuva em Londres (Amanhã)", odds: "2.10", status: "Ativo", participants: 45 },
+    { id: 3, event: "Próxima Alta Histórica do BTC", odds: "5.80", status: "Pausado", participants: 890 },
   ]
 
   return (
@@ -31,19 +31,19 @@ export default function AdminPanel() {
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center gap-3 mb-8">
           <Settings className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold font-headline">Admin Control Center</h1>
+          <h1 className="text-3xl font-bold font-headline">Centro de Controle Admin</h1>
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList className="bg-secondary/50 border border-border p-1">
             <TabsTrigger value="overview" className="gap-2">
-              <LayoutDashboard className="h-4 w-4" /> Overview
+              <LayoutDashboard className="h-4 w-4" /> Visão Geral
             </TabsTrigger>
             <TabsTrigger value="users" className="gap-2">
-              <Users className="h-4 w-4" /> User Management
+              <Users className="h-4 w-4" /> Gestão de Usuários
             </TabsTrigger>
             <TabsTrigger value="bets" className="gap-2">
-              <Trophy className="h-4 w-4" /> Custom Bets
+              <Trophy className="h-4 w-4" /> Apostas Personalizadas
             </TabsTrigger>
           </TabsList>
 
@@ -51,27 +51,26 @@ export default function AdminPanel() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="pb-2">
-                  <CardDescription>Total Platform Volume</CardDescription>
-                  <CardTitle className="text-2xl">$1,245,000</CardTitle>
+                  <CardDescription>Volume Total da Plataforma</CardDescription>
+                  <CardTitle className="text-2xl">R$ 1.245.000</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Badge className="bg-green-500/10 text-green-500 border-green-500/20">
-                    +12.5% vs last month
+                    +12.5% vs mês anterior
                   </Badge>
                 </CardContent>
               </Card>
               <Card className="bg-secondary/30 border-border">
                 <CardHeader className="pb-2">
-                  <CardDescription>Active Players</CardDescription>
-                  <CardTitle className="text-2xl">4,231</CardTitle>
+                  <CardDescription>Jogadores Ativos</CardDescription>
+                  <CardTitle className="text-2xl">4.231</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <TrendingUp className="h-3 w-3" /> 142 new today
+                    <TrendingUp className="h-3 w-3" /> 142 novos hoje
                   </div>
                 </CardContent>
               </Card>
-              {/* Add more metric cards here */}
             </div>
           </TabsContent>
 
@@ -79,22 +78,22 @@ export default function AdminPanel() {
             <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle>Registered Users</CardTitle>
-                  <CardDescription>View and manage all platform participants.</CardDescription>
+                  <CardTitle>Usuários Registrados</CardTitle>
+                  <CardDescription>Visualize e gerencie todos os participantes da plataforma.</CardDescription>
                 </div>
                 <div className="flex gap-2">
-                  <Input placeholder="Search users..." className="w-64 bg-background/50 h-9" />
-                  <Button size="sm">Search</Button>
+                  <Input placeholder="Buscar usuários..." className="w-64 bg-background/50 h-9" />
+                  <Button size="sm">Buscar</Button>
                 </div>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>User</TableHead>
-                      <TableHead>Balance</TableHead>
+                      <TableHead>Usuário</TableHead>
+                      <TableHead>Saldo</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -106,7 +105,7 @@ export default function AdminPanel() {
                         </TableCell>
                         <TableCell className="font-mono">{user.balance}</TableCell>
                         <TableCell>
-                          <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className="text-[10px]">
+                          <Badge variant={user.status === 'Ativo' ? 'default' : 'destructive'} className="text-[10px]">
                             {user.status}
                           </Badge>
                         </TableCell>
@@ -132,22 +131,22 @@ export default function AdminPanel() {
             <Card className="bg-secondary/30 border-border">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle>Custom Event Betting</CardTitle>
-                  <CardDescription>Create and update odds for special events.</CardDescription>
+                  <CardTitle>Apostas em Eventos Personalizados</CardTitle>
+                  <CardDescription>Crie e atualize odds para eventos especiais.</CardDescription>
                 </div>
                 <Button className="bg-primary hover:bg-primary/90 gap-2">
-                  <Plus className="h-4 w-4" /> Create New Bet
+                  <Plus className="h-4 w-4" /> Criar Nova Aposta
                 </Button>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Event Name</TableHead>
+                      <TableHead>Nome do Evento</TableHead>
                       <TableHead>Odds</TableHead>
-                      <TableHead>Participants</TableHead>
+                      <TableHead>Participantes</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -159,13 +158,13 @@ export default function AdminPanel() {
                         <TableCell>
                           <Badge variant="outline" className={cn(
                             "text-[10px]",
-                            bet.status === 'Active' ? "border-green-500 text-green-500" : "border-yellow-500 text-yellow-500"
+                            bet.status === 'Ativo' ? "border-green-500 text-green-500" : "border-yellow-500 text-yellow-500"
                           )}>
                             {bet.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="ghost">Edit Odds</Button>
+                          <Button size="sm" variant="ghost">Editar Odds</Button>
                         </TableCell>
                       </TableRow>
                     ))}

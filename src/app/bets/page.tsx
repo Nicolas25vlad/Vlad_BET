@@ -16,32 +16,32 @@ export default function CustomBets() {
   const events = [
     { 
       id: 1, 
-      category: "Space & Tech", 
-      title: "First Human on Mars by 2030", 
-      description: "Resolved based on official NASA or SpaceX announcements.",
+      category: "Espaço & Tecnologia", 
+      title: "Primeiro Humano em Marte até 2030", 
+      description: "Resolvido com base em anúncios oficiais da NASA ou SpaceX.",
       odds: 12.5,
-      volume: "$2.4M",
-      endsIn: "4 years",
+      volume: "R$ 2,4M",
+      endsIn: "4 anos",
       image: "https://picsum.photos/seed/mars/400/200"
     },
     { 
       id: 2, 
-      category: "Current Events", 
-      title: "AI Passing the Turing Test (Global Standard)", 
-      description: "Based on the 2026 IEEE International Conference consensus.",
+      category: "Eventos Atuais", 
+      title: "IA Passando no Teste de Turing (Padrão Global)", 
+      description: "Com base no consenso da Conferência Internacional IEEE de 2026.",
       odds: 1.85,
-      volume: "$890K",
-      endsIn: "14 months",
+      volume: "R$ 890K",
+      endsIn: "14 meses",
       image: "https://picsum.photos/seed/ai/400/200"
     },
     { 
       id: 3, 
-      category: "Finance", 
-      title: "BTC Reaches $250k in 2025", 
-      description: "Resolved on Dec 31st, 2025 using Coinbase index price.",
+      category: "Finanças", 
+      title: "BTC Atinge U$ 250k em 2025", 
+      description: "Resolvido em 31 de Dez de 2025 usando o preço do índice Coinbase.",
       odds: 3.40,
-      volume: "$14.2M",
-      endsIn: "9 months",
+      volume: "R$ 14,2M",
+      endsIn: "9 meses",
       image: "https://picsum.photos/seed/btc/400/200"
     }
   ]
@@ -50,16 +50,16 @@ export default function CustomBets() {
     const amount = betValues[id]
     if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
       toast({
-        title: "Invalid Amount",
-        description: "Please enter a valid amount to bet.",
+        title: "Valor Inválido",
+        description: "Por favor, insira um valor válido para apostar.",
         variant: "destructive"
       })
       return
     }
 
     toast({
-      title: "Bet Placed Successfully",
-      description: `You've bet $${amount} on event #${id}. Potential return: $${(Number(amount) * events.find(e => e.id === id)!.odds).toFixed(2)}`,
+      title: "Aposta Realizada com Sucesso",
+      description: `Você apostou R$ ${amount} no evento #${id}. Retorno potencial: R$ ${(Number(amount) * events.find(e => e.id === id)!.odds).toFixed(2)}`,
     })
     setBetValues(prev => ({ ...prev, [id]: "" }))
   }
@@ -73,13 +73,13 @@ export default function CustomBets() {
           <div>
             <h1 className="text-4xl font-bold font-headline mb-2 flex items-center gap-3">
               <Trophy className="text-primary h-10 w-10" />
-              Custom Event Markets
+              Mercados de Eventos Personalizados
             </h1>
-            <p className="text-muted-foreground">Predict the future and win big with our dynamic odds.</p>
+            <p className="text-muted-foreground">Preveja o futuro e ganhe muito com nossas odds dinâmicas.</p>
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search markets..." className="pl-10 w-full md:w-80 bg-secondary/50 border-border" />
+            <Input placeholder="Buscar mercados..." className="pl-10 w-full md:w-80 bg-secondary/50 border-border" />
           </div>
         </div>
 
@@ -112,25 +112,25 @@ export default function CustomBets() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Clock className="h-3 w-3" /> Ends in {event.endsIn}
+                  <Clock className="h-3 w-3" /> Termina em {event.endsIn}
                 </div>
               </CardContent>
               <CardFooter className="flex-col gap-3">
                 <div className="flex w-full gap-2">
                   <div className="relative flex-1">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
                     <Input 
-                      placeholder="Bet Amount" 
-                      className="pl-6 bg-background/50" 
+                      placeholder="Valor da Aposta" 
+                      className="pl-8 bg-background/50" 
                       type="number"
                       value={betValues[event.id] || ""}
                       onChange={(e) => setBetValues(prev => ({ ...prev, [event.id]: e.target.value }))}
                     />
                   </div>
-                  <Button onClick={() => placeBet(event.id)}>Bet</Button>
+                  <Button onClick={() => placeBet(event.id)}>Apostar</Button>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                  <Info className="h-3 w-3" /> Odds update dynamically based on pool size.
+                  <Info className="h-3 w-3" /> As odds são atualizadas dinamicamente com base no tamanho do pote.
                 </div>
               </CardFooter>
             </Card>
@@ -141,23 +141,23 @@ export default function CustomBets() {
         <section className="mt-16 p-8 rounded-3xl bg-primary/5 border border-primary/10">
           <div className="flex items-center gap-3 mb-6">
             <TrendingUp className="h-6 w-6 text-primary" />
-            <h2 className="text-2xl font-bold">Global Market Trends</h2>
+            <h2 className="text-2xl font-bold">Tendências Globais de Mercado</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Total Open Interest</p>
-              <p className="text-3xl font-bold">$142.8M</p>
+              <p className="text-sm text-muted-foreground">Interesse Aberto Total</p>
+              <p className="text-3xl font-bold">R$ 142.8M</p>
             </div>
             <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Settled Today</p>
-              <p className="text-3xl font-bold text-green-500">$1.2M</p>
+              <p className="text-sm text-muted-foreground">Liquidado Hoje</p>
+              <p className="text-3xl font-bold text-green-500">R$ 1.2M</p>
             </div>
             <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Active Bettors</p>
-              <p className="text-3xl font-bold text-accent">12,504</p>
+              <p className="text-sm text-muted-foreground">Apostadores Ativos</p>
+              <p className="text-3xl font-bold text-accent">12.504</p>
             </div>
             <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Avg. ROI</p>
+              <p className="text-sm text-muted-foreground">ROI Médio</p>
               <p className="text-3xl font-bold">14.2%</p>
             </div>
           </div>

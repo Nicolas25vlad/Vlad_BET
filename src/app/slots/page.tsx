@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Navigation } from "@/components/Navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Coins, RotateCw, History, Info, Trophy, AlertCircle } from "lucide-react"
+import { Coins, RotateCw, History, Info, Trophy, AlertCircle, Gamepad2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
@@ -23,8 +23,8 @@ export default function SlotsPage() {
   const spin = () => {
     if (balance < betAmount) {
       toast({
-        title: "Insufficient Balance",
-        description: "Please deposit more funds to continue playing.",
+        title: "Saldo Insuficiente",
+        description: "Por favor, deposite mais fundos para continuar jogando.",
         variant: "destructive"
       })
       return
@@ -52,8 +52,8 @@ export default function SlotsPage() {
       if (win > 0) {
         setBalance(prev => prev + win)
         toast({
-          title: "BIG WIN!",
-          description: `You won $${win.toFixed(2)}!`,
+          title: "GRANDE VITÓRIA!",
+          description: `Você ganhou R$ ${win.toFixed(2)}!`,
         })
       }
 
@@ -75,10 +75,10 @@ export default function SlotsPage() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-2xl font-headline flex items-center gap-2">
                     <Gamepad2 className="text-primary" />
-                    Neon Fortune Slots
+                    Slots Fortuna Neon
                   </CardTitle>
                   <Badge variant="outline" className="text-accent border-accent/30 animate-pulse">
-                    JACKPOT: $1,245,203
+                    JACKPOT: R$ 1.245.203
                   </Badge>
                 </div>
               </CardHeader>
@@ -109,7 +109,7 @@ export default function SlotsPage() {
                         className="rounded-full h-10 w-16"
                         disabled={isSpinning}
                       >
-                        ${amt}
+                        R$ {amt}
                       </Button>
                     ))}
                   </div>
@@ -123,7 +123,7 @@ export default function SlotsPage() {
                     {isSpinning ? (
                       <RotateCw className="h-10 w-10 animate-spin" />
                     ) : (
-                      "SPIN"
+                      "GIRAR"
                     )}
                   </Button>
                 </div>
@@ -135,25 +135,25 @@ export default function SlotsPage() {
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Info className="h-4 w-4 text-muted-foreground" />
-                  Payout Multipliers
+                  Multiplicadores de Pagamento
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-3 bg-background/40 rounded-lg text-center border border-border/50">
                   <p className="text-2xl mb-1">💎💎💎</p>
-                  <p className="text-xs text-muted-foreground">x100 Multiplier</p>
+                  <p className="text-xs text-muted-foreground">Multiplicador x100</p>
                 </div>
                 <div className="p-3 bg-background/40 rounded-lg text-center border border-border/50">
                   <p className="text-2xl mb-1">7️⃣7️⃣7️⃣</p>
-                  <p className="text-xs text-muted-foreground">x50 Multiplier</p>
+                  <p className="text-xs text-muted-foreground">Multiplicador x50</p>
                 </div>
                 <div className="p-3 bg-background/40 rounded-lg text-center border border-border/50">
-                  <p className="text-2xl mb-1">Any 3</p>
-                  <p className="text-xs text-muted-foreground">x10 Multiplier</p>
+                  <p className="text-2xl mb-1">Quaisquer 3</p>
+                  <p className="text-xs text-muted-foreground">Multiplicador x10</p>
                 </div>
                 <div className="p-3 bg-background/40 rounded-lg text-center border border-border/50">
-                  <p className="text-2xl mb-1">Any 2</p>
-                  <p className="text-xs text-muted-foreground">x2 Multiplier</p>
+                  <p className="text-2xl mb-1">Quaisquer 2</p>
+                  <p className="text-xs text-muted-foreground">Multiplicador x2</p>
                 </div>
               </CardContent>
             </Card>
@@ -165,14 +165,14 @@ export default function SlotsPage() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Coins className="text-accent" />
-                  Wallet
+                  Carteira
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold mb-4 tabular-nums">
-                  ${balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  R$ {balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
-                <Button variant="outline" className="w-full">Add Funds</Button>
+                <Button variant="outline" className="w-full">Adicionar Fundos</Button>
               </CardContent>
             </Card>
 
@@ -180,7 +180,7 @@ export default function SlotsPage() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <History className="text-primary" />
-                  Spin History
+                  Histórico de Giros
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -188,7 +188,7 @@ export default function SlotsPage() {
                   {history.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
                       <AlertCircle className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                      <p className="text-sm">No spins yet. Let's win!</p>
+                      <p className="text-sm">Nenhum giro ainda. Vamos ganhar!</p>
                     </div>
                   ) : (
                     history.map((item, idx) => (
@@ -200,7 +200,7 @@ export default function SlotsPage() {
                           "font-bold",
                           item.win > 0 ? "text-green-500" : "text-muted-foreground"
                         )}>
-                          {item.win > 0 ? `+$${item.win}` : `-$${betAmount}`}
+                          {item.win > 0 ? `+R$ ${item.win}` : `-R$ ${betAmount}`}
                         </div>
                       </div>
                     ))

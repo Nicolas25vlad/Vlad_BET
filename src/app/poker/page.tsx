@@ -11,17 +11,17 @@ export default function PokerLobby() {
   const rooms = [
     {
       id: "room-1",
-      name: "The High Table",
-      stakes: "$10/$20",
+      name: "A Mesa Alta",
+      stakes: "R$ 10/R$ 20",
       players: "4/8",
       type: "Texas Hold'em",
       bots: true,
-      difficulty: "Hard",
+      difficulty: "Difícil",
     },
     {
       id: "room-2",
       name: "Sunset Strip",
-      stakes: "$1/$2",
+      stakes: "R$ 1/R$ 2",
       players: "2/8",
       type: "Texas Hold'em",
       bots: true,
@@ -29,21 +29,21 @@ export default function PokerLobby() {
     },
     {
       id: "room-3",
-      name: "VIP Lounge",
-      stakes: "$50/$100",
+      name: "Lounge VIP",
+      stakes: "R$ 50/R$ 100",
       players: "7/8",
       type: "Texas Hold'em",
       bots: false,
-      difficulty: "Pro",
+      difficulty: "Profissional",
     },
     {
       id: "room-4",
-      name: "Neon Nights",
-      stakes: "$5/$10",
+      name: "Noites de Neon",
+      stakes: "R$ 5/R$ 10",
       players: "3/8",
       type: "Texas Hold'em",
       bots: true,
-      difficulty: "Medium",
+      difficulty: "Médio",
     }
   ]
 
@@ -56,13 +56,13 @@ export default function PokerLobby() {
           <div>
             <h1 className="text-3xl font-bold font-headline flex items-center gap-3">
               <Spade className="text-primary h-8 w-8" />
-              Poker Room Lobby
+              Lobby de Poker
             </h1>
-            <p className="text-muted-foreground mt-1">Select a table and start your legacy.</p>
+            <p className="text-muted-foreground mt-1">Selecione uma mesa e comece seu legado.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="border-primary/30 text-primary">Create Table</Button>
-            <Button className="bg-primary hover:bg-primary/90">Quick Play</Button>
+            <Button variant="outline" className="border-primary/30 text-primary">Criar Mesa</Button>
+            <Button className="bg-primary hover:bg-primary/90">Jogo Rápido</Button>
           </div>
         </div>
 
@@ -76,7 +76,7 @@ export default function PokerLobby() {
                   </Badge>
                   {room.bots && (
                     <Badge className="bg-accent/10 text-accent border-accent/20">
-                      AI Enabled
+                      IA Ativada
                     </Badge>
                   )}
                 </div>
@@ -87,28 +87,28 @@ export default function PokerLobby() {
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Users className="h-4 w-4" />
-                    Players
+                    Jogadores
                   </div>
                   <span className="font-medium">{room.players}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Zap className="h-4 w-4" />
-                    Difficulty
+                    Dificuldade
                   </div>
                   <span className="font-medium">{room.difficulty}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ShieldCheck className="h-4 w-4" />
-                    Integrity
+                    Integridade
                   </div>
-                  <span className="text-green-500 font-medium">Verified</span>
+                  <span className="text-green-500 font-medium">Verificada</span>
                 </div>
               </CardContent>
               <CardFooter>
                 <Button asChild className="w-full bg-secondary hover:bg-primary transition-colors group-hover:bg-primary">
-                  <Link href={`/poker/${room.id}`}>Join Table</Link>
+                  <Link href={`/poker/${room.id}`}>Entrar na Mesa</Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -121,22 +121,22 @@ export default function PokerLobby() {
             <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-primary mb-4">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <h3 className="font-bold mb-2">Fair Play Guaranteed</h3>
-            <p className="text-sm text-muted-foreground">All hands are dealt using a cryptographically secure RNG for absolute transparency.</p>
+            <h3 className="font-bold mb-2">Jogo Justo Garantido</h3>
+            <p className="text-sm text-muted-foreground">Todas as mãos são distribuídas usando um RNG criptograficamente seguro para transparência absoluta.</p>
           </div>
           <div className="flex flex-col items-center text-center p-6 bg-secondary/20 rounded-2xl border border-border">
             <div className="h-12 w-12 rounded-full bg-accent/20 flex items-center justify-center text-accent mb-4">
               <Users className="h-6 w-6" />
             </div>
-            <h3 className="font-bold mb-2">Smart AI Bots</h3>
-            <p className="text-sm text-muted-foreground">Our AI bots learn your playing style in real-time to provide a challenging experience.</p>
+            <h3 className="font-bold mb-2">Bots de IA Inteligentes</h3>
+            <p className="text-sm text-muted-foreground">Nossos bots de IA aprendem seu estilo de jogo em tempo real para proporcionar uma experiência desafiadora.</p>
           </div>
           <div className="flex flex-col items-center text-center p-6 bg-secondary/20 rounded-2xl border border-border">
             <div className="h-12 w-12 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-500 mb-4">
               <Clock className="h-6 w-6" />
             </div>
-            <h3 className="font-bold mb-2">24/7 Support</h3>
-            <p className="text-sm text-muted-foreground">Need help? Our VIP support team is available around the clock to assist you.</p>
+            <h3 className="font-bold mb-2">Suporte 24/7</h3>
+            <p className="text-sm text-muted-foreground">Precisa de ajuda? Nossa equipe de suporte VIP está disponível o tempo todo para ajudar você.</p>
           </div>
         </section>
       </main>

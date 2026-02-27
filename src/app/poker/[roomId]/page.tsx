@@ -18,13 +18,19 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
   const [currentTurn, setCurrentTurn] = useState("player")
   const [botAction, setBotAction] = useState<PokerBotOutput | null>(null)
   const [messages, setMessages] = useState([
-    { user: "System", text: "Game started. Stakes: $10/$20" },
-    { user: "Bot_Aggro", text: "Good luck everyone." },
+    { user: "Sistema", text: "Jogo iniciado. Apostas: R$ 10/R$ 20" },
+    { user: "Bot_Agressivo", text: "Boa sorte a todos." },
   ])
   const [inputMsg, setInputMsg] = useState("")
 
   const handleAction = async (action: string) => {
-    setMessages(prev => [...prev, { user: "Vlad", text: `I ${action}` }])
+    let actionText = action;
+    if (action === "fold") actionText = "Desistiu";
+    if (action === "check") actionText = "Pediu Mesa";
+    if (action === "call") actionText = "Pagou";
+    if (action === "raise") actionText = "Aumentou";
+
+    setMessages(prev => [...prev, { user: "Vlad", text: `Eu escolhi: ${actionText}` }])
     setCurrentTurn("bot")
     
     // Trigger AI Bot Logic
@@ -41,7 +47,14 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
     try {
       const response = await playAgainstAIPokerBots(botInput)
       setBotAction(response)
-      setMessages(prev => [...prev, { user: "Bot_Aggro", text: `${response.action.toUpperCase()} - ${response.reasoning}` }])
+      
+      let botActionPT = response.action;
+      if (response.action === "fold") botActionPT = "DESISTIR";
+      if (response.action === "check") botActionPT = "MESA";
+      if (response.action === "call") botActionPT = "PAGAR";
+      if (response.action === "raise") botActionPT = "AUMENTAR";
+
+      setMessages(prev => [...prev, { user: "Bot_Agressivo", text: `${botActionPT} - ${response.reasoning}` }])
       
       if (response.action === "raise" && response.raiseAmount) {
         setPot(prev => prev + response.raiseAmount!)
@@ -69,7 +82,7 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
           {/* Pot Display */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
             <Badge className="bg-black/60 text-yellow-500 text-2xl px-6 py-2 border-2 border-yellow-500/30 mb-4">
-              POT: ${pot}
+              POTE: R$ {pot}
             </Badge>
             <div className="flex gap-2">
               {communityCards.map((card, idx) => (
@@ -86,14 +99,14 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
               ))}
             </div>
             <Badge variant="secondary" className="px-4 py-1 text-lg border-primary/50 bg-black/80">
-              Vlad (YOU) - $25,430
+              Vlad (VOCÊ) - R$ 25.430
             </Badge>
           </div>
 
           {/* Bot Seats */}
           <div className="absolute -top-8 left-1/4 flex flex-col items-center">
             <Badge variant="outline" className="bg-black/80 text-accent border-accent/40 mb-2">
-              Bot_Aggro - $4,820
+              Bot_Agressivo - R$ 4.820
             </Badge>
             <div className="flex gap-1">
               <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
@@ -103,7 +116,7 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
 
           <div className="absolute top-1/2 -right-8 -translate-y-1/2 flex flex-col items-center">
             <Badge variant="outline" className="bg-black/80 text-muted-foreground border-border mb-2">
-              Bot_Neutral - $2,100
+              Bot_Neutro - R$ 2.100
             </Badge>
             <div className="flex gap-1">
               <div className="w-8 h-12 bg-primary/20 rounded border border-primary/40" />
@@ -123,7 +136,7 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
                   onClick={() => handleAction("fold")}
                   disabled={currentTurn !== "player"}
                 >
-                  Fold
+                  Desistir
                 </Button>
                 <Button 
                   variant="outline" 
@@ -131,20 +144,20 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
                   onClick={() => handleAction("check")}
                   disabled={currentTurn !== "player"}
                 >
-                  Check
+                  Mesa
                 </Button>
                 <Button 
                   className="rounded-xl px-8 bg-primary hover:bg-primary/90"
                   onClick={() => handleAction("call")}
                   disabled={currentTurn !== "player"}
                 >
-                  Call $40
+                  Pagar R$ 40
                 </Button>
               </div>
               <div className="flex items-center gap-3 bg-background/50 p-2 rounded-xl border border-border">
-                <span className="text-sm font-medium text-muted-foreground">Raise To:</span>
+                <span className="text-sm font-medium text-muted-foreground">Aumentar para:</span>
                 <Input type="number" defaultValue={100} className="w-24 h-8 bg-transparent border-none text-right font-bold" />
-                <Button size="sm" onClick={() => handleAction("raise")} disabled={currentTurn !== "player"}>Confirm</Button>
+                <Button size="sm" onClick={() => handleAction("raise")} disabled={currentTurn !== "player"}>Confirmar</Button>
               </div>
             </CardContent>
           </Card>
@@ -152,7 +165,7 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
           <Card className="bg-secondary/50 border-border h-48 flex flex-col">
             <div className="p-3 border-b flex items-center gap-2 text-sm font-bold">
               <MessageSquare className="h-4 w-4 text-primary" />
-              TABLE CHAT
+              CHAT DA MESA
             </div>
             <ScrollArea className="flex-1 p-3">
               <div className="space-y-2">
@@ -169,7 +182,7 @@ export default function PokerTable({ params }: { params: { roomId: string } }) {
             </ScrollArea>
             <div className="p-2 border-t flex gap-2">
               <Input 
-                placeholder="Type a message..." 
+                placeholder="Digite uma mensagem..." 
                 className="h-8 text-xs bg-background/30" 
                 value={inputMsg}
                 onChange={(e) => setInputMsg(e.target.value)}
