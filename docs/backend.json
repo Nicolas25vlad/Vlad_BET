@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -487,11 +488,11 @@
         },
         "minBuyIn": {
           "type": "number",
-          "description": "The minimum chip amount required to join this room."
+          "description": "The chip amount required to join this room."
         },
         "maxBuyIn": {
           "type": "number",
-          "description": "The maximum chip amount allowed to buy in to this room."
+          "description": "The chip amount allowed to buy in to this room."
         },
         "maxPlayers": {
           "type": "number",
@@ -505,6 +506,10 @@
           "type": "string",
           "description": "Timestamp when the poker room was created.",
           "format": "date-time"
+        },
+        "hasBots": {
+          "type": "boolean",
+          "description": "Indicates if the room includes AI-powered poker bots."
         }
       },
       "required": [
@@ -855,7 +860,7 @@
         "definition": {
           "entityName": "PokerGameSession",
           "schema": {
-            "$ref": "#/backend/entities/PokerGameSession"
+            "$ref": "#/backend/entities/PokerRoom"
           },
           "description": "Represents a single continuous poker game session within a `PokerRoom`. Access is typically restricted to participating `playerIds` (included in the document) or administrators. `playerIds` serves as the membership map for authorization of session participants and its subcollections."
         }

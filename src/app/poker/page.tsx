@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -13,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
 import { FirestorePermissionError } from "@/firebase/errors"
 import { errorEmitter } from "@/firebase/error-emitter"
@@ -30,6 +32,7 @@ export default function PokerLobby() {
     minBuyIn: 400,
     maxBuyIn: 2000,
     maxPlayers: 9,
+    hasBots: true,
   })
 
   const roomsQuery = useMemoFirebase(() => {
@@ -82,6 +85,7 @@ export default function PokerLobby() {
           minBuyIn: 400,
           maxBuyIn: 2000,
           maxPlayers: 9,
+          hasBots: true,
         })
       })
       .catch(async (error) => {
@@ -183,6 +187,16 @@ export default function PokerLobby() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-background/30 border border-border mt-2">
+                    <div className="flex flex-col gap-0.5">
+                      <Label className="text-sm font-bold">Com Bots de IA</Label>
+                      <span className="text-[10px] text-muted-foreground">Adiciona oponentes inteligentes à mesa.</span>
+                    </div>
+                    <Switch 
+                      checked={newRoom.hasBots} 
+                      onCheckedChange={(checked) => setNewRoom({...newRoom, hasBots: checked})} 
+                    />
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
@@ -232,9 +246,11 @@ export default function PokerLobby() {
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Zap className="h-4 w-4" />
-                      Buy-in Mín.
+                      Bots de IA
                     </div>
-                    <span className="font-medium">R$ {room.minBuyIn}</span>
+                    <Badge variant={room.hasBots ? "default" : "outline"} className="text-[10px]">
+                      {room.hasBots ? "Sim" : "Não"}
+                    </Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2 text-muted-foreground">

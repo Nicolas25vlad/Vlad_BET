@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { 
   Users, LayoutDashboard, Settings, Trophy, Ban, Pencil, Plus, 
@@ -85,7 +86,7 @@ export default function AdminPanel() {
       finalData.adminId = user?.uid || "admin"
     }
 
-    const operation = currentData.id ? setDoc(docRef, finalData, { merge: true }) : setDoc(docRef, finalData)
+    const operation = setDoc(docRef, finalData, { merge: true })
 
     operation.then(() => {
       toast({ title: "Sucesso", description: "Dados salvos com sucesso no Firestore." })
@@ -128,8 +129,8 @@ export default function AdminPanel() {
       const batch = writeBatch(db)
 
       const rooms = [
-        { id: "room1", roomName: "Texas Hold'em - Iniciantes", gameType: "Texas Hold'em", smallBlind: 1, bigBlind: 2, minBuyIn: 40, maxBuyIn: 200, maxPlayers: 9, status: "open", creationDate: new Date().toISOString() },
-        { id: "room2", roomName: "Vegas High Stakes", gameType: "Texas Hold'em", smallBlind: 50, bigBlind: 100, minBuyIn: 2000, maxBuyIn: 10000, maxPlayers: 6, status: "open", creationDate: new Date().toISOString() }
+        { id: "room1", roomName: "Texas Hold'em - Iniciantes", gameType: "Texas Hold'em", smallBlind: 1, bigBlind: 2, minBuyIn: 40, maxBuyIn: 200, maxPlayers: 9, status: "open", creationDate: new Date().toISOString(), hasBots: true },
+        { id: "room2", roomName: "Vegas High Stakes", gameType: "Texas Hold'em", smallBlind: 50, bigBlind: 100, minBuyIn: 2000, maxBuyIn: 10000, maxPlayers: 6, status: "open", creationDate: new Date().toISOString(), hasBots: false }
       ]
       rooms.forEach(room => batch.set(doc(db, "pokerRooms", room.id), room))
 
@@ -287,15 +288,17 @@ export default function AdminPanel() {
                     <TableRow>
                       <TableHead>Mesa</TableHead>
                       <TableHead>Blinds</TableHead>
+                      <TableHead>Bots</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {loadingRooms ? <TableRow><TableCell colSpan={3} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
+                    {loadingRooms ? <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow> : 
                       roomsData?.map((r) => (
                       <TableRow key={r.id}>
                         <TableCell className="font-medium">{r.roomName}</TableCell>
                         <TableCell className="text-xs">R$ {r.smallBlind} / R$ {r.bigBlind}</TableCell>
+                        <TableCell><Badge variant={r.hasBots ? "default" : "outline"}>{r.hasBots ? 'Sim' : 'Não'}</Badge></TableCell>
                         <TableCell className="text-right flex justify-end gap-2">
                           <Button size="icon" variant="ghost" onClick={() => handleOpenEdit("room", r)}><Pencil className="h-4 w-4 text-primary" /></Button>
                           <Button size="icon" variant="ghost" onClick={() => handleDelete("room", r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
@@ -409,16 +412,27 @@ export default function AdminPanel() {
                     <div><Label>Min Buy-in</Label><Input type="number" value={currentData?.minBuyIn || 0} onChange={(e) => setCurrentData({...currentData, minBuyIn: Number(e.target.value)})} /></div>
                     <div><Label>Max Buy-in</Label><Input type="number" value={currentData?.maxBuyIn || 0} onChange={(e) => setCurrentData({...currentData, maxBuyIn: Number(e.target.value)})} /></div>
                   </div>
-                  <div className="grid gap-2">
-                    <Label>Status</Label>
-                    <Select value={currentData?.status} onValueChange={(v) => setCurrentData({...currentData, status: v})}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="open">Aberta</SelectItem>
-                        <SelectItem value="full">Cheia</SelectItem>
-                        <SelectItem value="closed">Fechada</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label>Status</Label>
+                      <Select value={currentData?.status} onValueChange={(v) => setCurrentData({...currentData, status: v})}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="open">Aberta</SelectItem>
+                          <SelectItem value="full">Cheia</SelectItem>
+                          <SelectItem value="closed">Fechada</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col justify-center gap-2">
+                      <Label className="flex items-center gap-2 cursor-pointer">
+                        <Switch 
+                          checked={currentData?.hasBots || false} 
+                          onCheckedChange={(v) => setCurrentData({...currentData, hasBots: v})} 
+                        />
+                        Com Bots de IA
+                      </Label>
+                    </div>
                   </div>
                 </>
               )}
